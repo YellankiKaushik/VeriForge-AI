@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "fields": [
+    {"name": "order_id", "type": "string", "nullable": false, "unique": true},
+    {"name": "customer_id", "type": "string", "nullable": false},
+    {"name": "amount", "type": "decimal", "precision": 12, "scale": 2, "nullable": false, "min": "0"}
+  ],
+  "schema_policy": "strict",
+  "critical_rules": ["required:customer_id"],
+  "auto_operations": ["drop_exact_duplicates"]
+}
