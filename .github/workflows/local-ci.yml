@@ -1,0 +1,70 @@
+name: Local MVP checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+      - uses: astral-sh/setup-uv@v6
+      - name: Install locked backend dependencies
+        run: uv sync --locked --group dev --project backend
+      - name: Ruff lint and formatting
+        run: |
+          uv run --project backend ruff check backend/lakeguard backend/migrations tests
+          uv run --project backend ruff format --check backend/lakeguard backend/migrations tests
+      - name: Backend tests
+        run: uv run --project backend python -m pytest -q
+        env:
+          LAKEGUARD_AGENT_PROVIDER: rules
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Lint, typecheck and build
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: |
+          uv sync --locked --group dev --project backend
+          npm ci --no-audit --no-fund --prefix frontend
+      - name: Install browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chrome
+      - name: Browser and accessibility tests
+        working-directory: frontend
+        env:
+          LAKEGUARD_E2E_PYTHON: ${{ github.workspace }}/backend/.venv/bin/python
+        run: npm run test:e2e
