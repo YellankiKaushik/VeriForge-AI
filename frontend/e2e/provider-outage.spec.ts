@@ -37,7 +37,7 @@ test("reports an unreachable model provider and labels deterministic rules fallb
   await page.getByRole("button", { name: "Approve proposal" }).click();
   await expect(page.getByText(/Decision recorded as approved/i)).toBeVisible();
   await page.getByRole("link", { name: /^pipeline runs|^runs$/i }).first().click();
-  await expect(page.getByText("SUCCEEDED").first()).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByRole("row").filter({ hasText: "SUCCEEDED" }).first()).toBeVisible({ timeout: 120_000 });
 
   await page.getByRole("link", { name: /agent operations/i }).first().click();
   await expect(page.getByText("Deterministic rules fallback used")).toBeVisible({ timeout: 120_000 });

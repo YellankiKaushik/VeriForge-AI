@@ -1,0 +1,18 @@
+LAKEGUARD AI | Synthetic sales | 2026-12-25 11:00:10 IST
+Provider: deterministic rules (not model inference)
+
+Sales v1: input 10 | exact duplicates removed 2 | missing rows flagged 1 | quarantined 1 | verified output 7
+Sales v2: input 8  | exact duplicates removed 0 | missing rows flagged 0 | quarantined 0 | verified output 8
+
+Silver v1 snapshot: 6673451031031366901 | historical 7 rows | total 280.00
+Silver v2 snapshot: 8390720495483156915 | current 8 rows | total 370.00
+Gold v1 snapshot:   1868235225890688603 | source Silver 6673451031031366901 | total 280.00
+Gold v2 snapshot:   3285826018618159095 | source Silver 8390720495483156915 | total 370.00
+
+Backend permitted acceptance selection: 75 passed | 2 deselected | 9 warnings | 67.48 s
+Ruff lint + formatting: PASS | 61 Python files formatted
+Frontend lint + typecheck + production build: PASS
+Standard browser + axe: 2 passed | 1 opt-in test skipped
+Provider-outage browser: 1 passed
+
+Release gate: the unfiltered backend suite and requested security scans/adversarial checks were not run.

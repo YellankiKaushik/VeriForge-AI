@@ -2,6 +2,8 @@
 
 ## Current release review
 
+The VeriForge AI rebrand and local release verification are recorded in [rebrand evidence](docs/evidence/rebrand-release.md) and [security checks](docs/evidence/rebrand-security.md). Earlier release results below remain historical.
+
 See [final release evidence](docs/evidence/final-release.md) for current verification, outstanding gates and local readiness. The historical review below records earlier milestone results.
 
 Review date 2026-12-24; current release evidence is dated 2026-12-25. Compared the supplied template and v1 master, AGENTS and kickoff. All numbered sections 0–48 exist; v1 is a condensed design, not a complete implementation record. V2 preserves the master and adds normative implementation contracts. The template's 37-question per-element checklist remains incomplete for every individual API, table, event and resource. The current verified implementation, capacity and recovery evidence are in [final release evidence](docs/evidence/final-release.md). That evidence supersedes the earlier pre-implementation gate statements below. Security testing remains NOT_TESTED.

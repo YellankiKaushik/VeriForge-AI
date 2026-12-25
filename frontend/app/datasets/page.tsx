@@ -72,18 +72,18 @@ export default function DatasetsPage() {
   return (
     <>
       <PageHeading eyebrow="Catalog" title="Data sources" description="Register datasets, inspect their contracts, and upload source files. Raw inputs are identified by content hash and kept separate from generated candidates." action={<Button variant="secondary" onClick={() => { setLoading(true); void load(); }} disabled={loading}><RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" /> Refresh</Button>} />
-      <div className="grid gap-5 xl:grid-cols-[1fr_0.85fr]">
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_0.85fr]">
         <Card>
           <CardHeader eyebrow="Catalog" title="Registered datasets" description="Dataset names and contract versions from the operational API." />
           {loading ? <LoadingState label="Loading registered datasets" /> : error && datasets === null ? <ErrorState message={error} onRetry={() => void load()} /> : datasets?.length === 0 ? <EmptyState icon={Database} title="No datasets registered" description="A dataset appears here after its name and typed contract are committed by the API." /> : datasets ? (
-            <div className="divide-y divide-white/[0.05]">
+            <div className="divide-y divide-line">
               {datasets.map((dataset) => (
-                <Link key={dataset.dataset_id} href={`/datasets/${encodeURIComponent(dataset.dataset_id)}`} className="group flex items-center gap-4 px-5 py-4 transition hover:bg-white/[0.025] md:px-6">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-cyan-200/10 bg-cyan-200/[0.05] text-cyan-100"><Database size={17} aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-100">{dataset.name}</span><span className="mt-1 block truncate font-mono text-[11px] text-slate-500">{dataset.dataset_id}</span></span>
-                  <span className="hidden text-right sm:block"><span className="block text-xs text-slate-300">Contract v{dataset.contract_version}</span><span className="mt-1 block text-[11px] text-slate-500">{formatDate(dataset.created_at)}</span></span>
+                <Link key={dataset.dataset_id} href={`/datasets/${encodeURIComponent(dataset.dataset_id)}`} className="group flex items-center gap-4 px-5 py-4 transition hover:bg-subtle md:px-6">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent-soft bg-accent-soft text-accent-strong"><Database size={17} aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{dataset.name}</span><span className="mt-1 block truncate font-mono text-[11px] text-muted">{dataset.dataset_id}</span></span>
+                  <span className="hidden text-right sm:block"><span className="block text-xs text-ink">Contract v{dataset.contract_version}</span><span className="mt-1 block text-[11px] text-muted">{formatDate(dataset.created_at)}</span></span>
                   <Badge tone={dataset.status === "ACTIVE" ? "good" : "neutral"}>{dataset.status}</Badge>
-                  <ArrowUpRight size={15} className="shrink-0 text-slate-600 group-hover:text-cyan-200" aria-hidden="true" />
+                  <ArrowUpRight size={15} className="shrink-0 text-muted group-hover:text-accent-strong" aria-hidden="true" />
                 </Link>
               ))}
             </div>
@@ -93,12 +93,12 @@ export default function DatasetsPage() {
         <Card>
           <CardHeader eyebrow="New source" title="Register a dataset" description="Contracts are versioned. Field types and required rules are validated by the backend." />
           <form onSubmit={createDataset} className="space-y-4 p-5 md:p-6">
-            {!canMutate && <div className="rounded-xl border border-amber-200/10 bg-amber-200/[0.04] px-3.5 py-3 text-xs leading-5 text-amber-100/80">Sign in to enable dataset creation. The session and CSRF token remain in memory only.</div>}
+            {!canMutate && <div className="rounded-xl border border-warning bg-warning-soft px-3.5 py-3 text-xs leading-5 text-warning">Sign in to enable dataset creation. The session and CSRF token remain in memory only.</div>}
             <Field label="Dataset name" name="dataset-name" placeholder="e.g. daily_sales" value={name} onChange={(event) => setName(event.target.value)} required minLength={2} maxLength={80} disabled={!canMutate || submitting} />
-            <label htmlFor="contract-json" className="block text-sm font-medium text-slate-200">Contract JSON<span className="ml-2 text-xs font-normal text-slate-500">v1 typed schema</span></label>
-            <textarea id="contract-json" name="contract-json" value={contractText} onChange={(event) => setContractText(event.target.value)} rows={13} spellCheck={false} disabled={!canMutate || submitting} className="w-full resize-y rounded-xl border border-white/10 bg-slate-950/70 px-3.5 py-3 font-mono text-xs leading-5 text-slate-200 outline-none focus:border-cyan-200/50 focus:ring-2 focus:ring-cyan-200/10 disabled:opacity-50" aria-describedby="contract-help" />
-            <p id="contract-help" className="text-xs leading-5 text-slate-500">Only supported field types and allow-listed automatic operations are accepted. No SQL or executable expressions are part of the contract.</p>
-            {error && <p className="text-sm text-rose-200" role="alert">{error}</p>}
+            <label htmlFor="contract-json" className="block text-sm font-medium text-ink">Contract JSON<span className="ml-2 text-xs font-normal text-muted">v1 typed schema</span></label>
+            <textarea id="contract-json" name="contract-json" value={contractText} onChange={(event) => setContractText(event.target.value)} rows={13} spellCheck={false} disabled={!canMutate || submitting} className="w-full resize-y rounded-xl border border-line bg-subtle px-3.5 py-3 font-mono text-xs leading-5 text-ink outline-none focus:border-accent-soft focus:ring-2 focus:ring-accent-strong disabled:opacity-50" aria-describedby="contract-help" />
+            <p id="contract-help" className="text-xs leading-5 text-muted">Only supported field types and allow-listed automatic operations are accepted. No SQL or executable expressions are part of the contract.</p>
+            {error && <p className="text-sm text-danger" role="alert">{error}</p>}
             {notice && <SuccessNotice>{notice}</SuccessNotice>}
             <Button type="submit" disabled={!canMutate || submitting || !name.trim()}><Plus size={15} aria-hidden="true" />{submitting ? "Registering…" : "Register dataset"}</Button>
           </form>

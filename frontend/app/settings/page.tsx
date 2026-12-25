@@ -29,7 +29,7 @@ export default function SettingsPage() {
       <div className="grid gap-5 xl:grid-cols-[1fr_0.85fr]">
         <Card>
           <CardHeader eyebrow="Readiness" title="Local service health" description="Readiness is supplied by the backend health endpoint; process-only liveness is not treated as ready." action={health && <Badge tone={health.status.toLowerCase() === "ready" ? "good" : "warning"}>{health.status}</Badge>} />
-          {loading ? <LoadingState label="Checking local readiness" /> : error ? <ErrorState message={error} onRetry={() => void load()} /> : health ? <div className="divide-y divide-white/[0.05]">{Object.entries(health.dependencies ?? {}).length ? Object.entries(health.dependencies ?? {}).map(([name, detail]) => <HealthRow key={name} icon={Database} label={name} status={dependencyState(detail).status} detail={dependencyState(detail).detail} />) : <EmptyState title="Dependency details not returned" description="The API responded but did not include its dependency checks." />}<HealthRow icon={Activity} label="Background worker" status={health.worker?.status ?? "Not reported"} detail={health.worker?.heartbeat_at ? `Heartbeat ${formatDate(health.worker.heartbeat_at)}` : undefined} /><HealthRow icon={Cpu} label="Model provider" status={health.provider?.status ?? "Not reported"} detail={health.provider ? [health.provider.mode, health.provider.model].filter(Boolean).join(" · ") || undefined : undefined} /></div> : <EmptyState title="No readiness response" description="The API did not return health information." />}
+          {loading ? <LoadingState label="Checking local readiness" /> : error ? <ErrorState message={error} onRetry={() => void load()} /> : health ? <div className="divide-y divide-line">{Object.entries(health.dependencies ?? {}).length ? Object.entries(health.dependencies ?? {}).map(([name, detail]) => <HealthRow key={name} icon={Database} label={name} status={dependencyState(detail).status} detail={dependencyState(detail).detail} />) : <EmptyState title="Dependency details not returned" description="The API responded but did not include its dependency checks." />}<HealthRow icon={Activity} label="Background worker" status={health.worker?.status ?? "Not reported"} detail={health.worker?.heartbeat_at ? `Heartbeat ${formatDate(health.worker.heartbeat_at)}` : undefined} /><HealthRow icon={Cpu} label="Model provider" status={health.provider?.status ?? "Not reported"} detail={health.provider ? [health.provider.mode, health.provider.model].filter(Boolean).join(" · ") || undefined : undefined} /></div> : <EmptyState title="No readiness response" description="The API did not return health information." />}
         </Card>
         <div className="space-y-5">
           <Card>
@@ -62,21 +62,21 @@ function ProviderStatus({ mode, status, model }: { mode?: string; status?: strin
         : "This status does not confirm a model response. Review a run report for recorded provider outcomes.";
   const tone = rulesOnly ? "good" : unavailable ? "danger" : "warning";
   return <div className="p-5 md:p-6" aria-live="polite">
-    <div className="flex flex-wrap items-center gap-2"><Badge tone={tone}>{title}</Badge>{mode && <span className="text-xs text-slate-400">Configured mode: {mode}</span>}</div>
-    <p className="mt-3 text-sm leading-6 text-slate-300">{description}</p>
-    {model && <p className="mt-3 break-all text-xs text-slate-500">Configured model: <span className="font-mono text-slate-300">{model}</span></p>}
-    {!mode && <p className="mt-3 text-xs text-slate-500">Provider configuration has not been returned by the API.</p>}
-    {!rulesOnly && <p className="mt-2 text-xs text-slate-500">No connection check or model call has been performed by this health request.</p>}
+    <div className="flex flex-wrap items-center gap-2"><Badge tone={tone}>{title}</Badge>{mode && <span className="text-xs text-muted">Configured mode: {mode}</span>}</div>
+    <p className="mt-3 text-sm leading-6 text-ink">{description}</p>
+    {model && <p className="mt-3 break-all text-xs text-muted">Configured model: <span className="font-mono text-ink">{model}</span></p>}
+    {!mode && <p className="mt-3 text-xs text-muted">Provider configuration has not been returned by the API.</p>}
+    {!rulesOnly && <p className="mt-2 text-xs text-muted">No connection check or model call has been performed by this health request.</p>}
   </div>;
 }
 
 function HealthRow({ icon: Icon, label, status, detail }: { icon: typeof Database; label: string; status: string; detail?: string }) {
   const tone = ["ready", "ok", "healthy", "running"].includes(status.toLowerCase()) ? "good" : ["degraded", "stale"].includes(status.toLowerCase()) ? "warning" : "neutral";
-  return <div className="flex items-center gap-3 px-5 py-4 md:px-6"><span className="grid size-9 place-items-center rounded-xl bg-white/[0.04] text-slate-400"><Icon size={16} aria-hidden="true" /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-slate-200">{label}</p>{detail && <p className="mt-1 truncate text-xs text-slate-500">{detail}</p>}</div><Badge tone={tone}>{status}</Badge></div>;
+  return <div className="flex items-center gap-3 px-5 py-4 md:px-6"><span className="grid size-9 place-items-center rounded-xl bg-subtle text-muted"><Icon size={16} aria-hidden="true" /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-ink">{label}</p>{detail && <p className="mt-1 truncate text-xs text-muted">{detail}</p>}</div><Badge tone={tone}>{status}</Badge></div>;
 }
 
 function ControlRow({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] px-3.5 py-3"><span className="text-xs text-slate-400">{label}</span><span className="text-right text-xs font-semibold text-slate-200">{value}</span></div>;
+  return <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-subtle px-3.5 py-3"><span className="text-xs text-muted">{label}</span><span className="text-right text-xs font-semibold text-ink">{value}</span></div>;
 }
 
 function dependencyState(value: string | { status?: string; detail?: string }) {

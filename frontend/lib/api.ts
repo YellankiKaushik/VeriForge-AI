@@ -54,23 +54,25 @@ async function request<T>(path: string, init: RequestInit = {}, acceptedStatuses
     });
   } catch {
     throw new ApiClientError(
-      "The local LakeGuard API is not reachable. Start the API and worker, then try again.",
+      "The local VeriForge API is not reachable. Start the API and worker, then try again.",
       0,
       "API_UNAVAILABLE",
     );
   }
 
   if (!response.ok && !acceptedStatuses.includes(response.status)) {
-    let detail: StandardError = {};
+    let detail: StandardError & { detail?: unknown } = {};
     try {
-      detail = (await response.json()) as StandardError;
+      detail = (await response.json()) as StandardError & { detail?: unknown };
     } catch {
       // Keep the user-facing error generic when a proxy or server returns non-JSON.
     }
     throw new ApiClientError(
       response.status === 401
-        ? "Sign in with the local operator secret to view LakeGuard data."
-        : detail.error?.message ?? `LakeGuard returned HTTP ${response.status}.`,
+        ? "Sign in with the local operator secret to view VeriForge data."
+        : detail.detail === "dataset_run_conflict"
+          ? "This dataset already has an active run. Wait for it to finish before starting another."
+          : detail.error?.message ?? `VeriForge returned HTTP ${response.status}.`,
       response.status,
       detail.error?.code,
       detail.error?.correlation_id,
@@ -106,7 +108,7 @@ export const api = {
       body: JSON.stringify({ bootstrap_secret: bootstrapSecret }),
       cache: "no-store",
     });
-    if (!response.ok) throw new ApiClientError("Could not open a LakeGuard session.", response.status);
+    if (!response.ok) throw new ApiClientError("Could not open a VeriForge session.", response.status);
     const token = response.headers.get("X-CSRF-Token");
     if (!token) throw new ApiClientError("The API did not return a CSRF token.", 502);
     setCsrfToken(token);

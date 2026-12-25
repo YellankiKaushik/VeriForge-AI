@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import logging
 import os
 import subprocess
 import sys
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -558,3 +561,64 @@ def test_gold_failure_does_not_mark_run_complete_and_recovers(tmp_path: Path) ->
             == "COMMITTED"
         )
     engine.dispose()
+
+
+@pytest.mark.parametrize("failure", ["silver", "gold"])
+def test_recovery_failures_are_logged_without_exception_contents(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    failure: str,
+) -> None:
+    from lakeguard.jobs.worker import LakeGuardWorker
+
+    settings, engine, factory, _dataset_id, run_id = _seed_queued_run(tmp_path)
+    caplog.set_level(logging.WARNING, logger="lakeguard.worker")
+    with factory() as db:
+        run = db.get(Run, run_id)
+        run.status = "PUBLISHING"
+        run.candidate_hash = "a" * 64
+        run.counts_json = json.dumps({"candidate_rows": 8})
+        job = db.scalar(select(Job).where(Job.run_id == run_id))
+        job.state = "RUNNING"
+        db.add(
+            Publication(
+                id=str(uuid.uuid4()),
+                run_id=run_id,
+                operation_id="synthetic-operation",
+                table_identifier="lakeguard.synthetic",
+                candidate_hash="a" * 64,
+                state="INTENT",
+                write_started_at=timestamp(NOW),
+            )
+        )
+        db.commit()
+
+    def fail(*args):
+        raise RuntimeError("sensitive exception details")
+
+    publisher = SimpleNamespace(
+        reconcile=fail
+        if failure == "silver"
+        else lambda _: SimpleNamespace(
+            candidate_hash="a" * 64, row_count=8, snapshot_id="123"
+        )
+    )
+    worker = LakeGuardWorker(settings, factory, publisher=publisher)
+    monkeypatch.setattr(worker, "_publish_gold", fail)
+    try:
+        worker._recover_after_lock()
+        event = json.loads(caplog.records[-1].getMessage())
+        expected = (
+            "publication_reconciliation_failed"
+            if failure == "silver"
+            else "gold_reconciliation_failed"
+        )
+        assert event["event"] == expected
+        assert event["run_id"] == run_id
+        assert event["error_type"] == "RuntimeError"
+        assert "sensitive exception details" not in caplog.text
+        with factory() as db:
+            assert db.get(Run, run_id).status == "RECOVERY_REQUIRED"
+    finally:
+        engine.dispose()

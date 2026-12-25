@@ -49,7 +49,7 @@ from lakeguard.api.security import (
 from lakeguard.config import Settings
 from lakeguard.ingestion.parser import IngestionError, parse_source
 from lakeguard.ingestion.storage import store_raw_bytes
-from lakeguard.jobs.scheduler import ScheduleService
+from lakeguard.jobs.scheduler import ACTIVE_STATES, ScheduleService
 from lakeguard.lakehouse.catalog import LocalSqlCatalogConfig
 from lakeguard.lakehouse.intents import SqlitePublicationIntentRepository
 from lakeguard.lakehouse.publisher import IcebergPublisher, table_identifier_for_dataset
@@ -227,7 +227,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine.dispose()
 
     app = FastAPI(
-        title="LakeGuard AI",
+        title="VeriForge AI",
         version="0.1.0",
         docs_url=None,
         redoc_url=None,
@@ -762,6 +762,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             db.commit()
             return RunResponse.model_validate(response_body)
+        active = db.scalar(
+            select(Run.id)
+            .where(Run.dataset_id == dataset_id, Run.status.in_(ACTIVE_STATES))
+            .limit(1)
+        )
+        if active is not None:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="dataset_run_conflict")
         pending_jobs = db.scalar(
             select(func.count()).select_from(Job).where(Job.state.in_(["QUEUED", "RETRY_WAIT"]))
         )
@@ -794,7 +802,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         response_body = _run_response(run).model_dump(mode="json")
         db.add(run)
-        db.flush()
+        try:
+            db.flush()
+        except IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="dataset_run_conflict") from exc
         db.add(job)
         _event(db, run_id, "RUN_QUEUED", {"status": "QUEUED"})
         _audit(
@@ -1112,7 +1124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             payload={"snapshot_id": snapshot_id},
         )
         db.commit()
-        filename = f"lakeguard-{dataset_id}-{snapshot_id}.csv"
+        filename = f"veriforge-{dataset_id}-{snapshot_id}.csv"
         return HttpResponse(
             content=content,
             media_type="text/csv",

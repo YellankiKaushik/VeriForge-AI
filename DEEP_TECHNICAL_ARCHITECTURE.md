@@ -1,4 +1,6 @@
-# LakeGuard AI — Deep Technical Architecture
+# VeriForge AI — Deep Technical Architecture
+
+This document records the original design baseline. The project was previously developed as LakeGuard AI. Historical design terminology remains below. See [the as-built architecture](docs/architecture-as-built.md) and [branding exceptions](docs/branding.md) for current implementation details.
 
 ## As-built release update
 

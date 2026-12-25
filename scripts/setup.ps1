@@ -36,4 +36,4 @@ try {
 finally {
     Pop-Location
 }
-Write-Output 'LakeGuard development dependencies are installed in project-local environments.'
+Write-Output 'VeriForge AI development dependencies are installed in project-local environments.'

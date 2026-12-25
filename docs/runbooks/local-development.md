@@ -10,7 +10,7 @@ In PowerShell at the project root, use the project setup script. It installs loc
 
 If package installation is restricted by the host, keep working with the existing environment and record the exact blocker. Do not expose a network service to work around a local restriction.
 
-## Start and use LakeGuard
+## Start and use VeriForge AI
 
 ```powershell
 .\scripts\start-dev.ps1
@@ -44,4 +44,4 @@ backend\.venv\Scripts\python.exe scripts\check-local-model.py --model <installed
 
 This command makes actual local model calls. Only run it when the named local provider is installed and available. Its output records the provider outcome and must not be described as a benchmark.
 
-For publication ambiguity, do not retry a write based only on the run state. Inspect its publication record, operation ID and real catalog snapshot ancestry. The publisher records uncertain state as `RECOVERY_REQUIRED` to require review. There is no validated backup/restore runbook yet.
+For publication ambiguity, do not retry a write based only on the run state. Inspect its publication record, operation ID and real catalog snapshot ancestry. The publisher records uncertain state as `RECOVERY_REQUIRED` to require review. Follow the [backup and restore runbook](backup-restore.md) for the verified local recovery procedure.

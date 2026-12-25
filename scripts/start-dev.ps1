@@ -7,7 +7,7 @@ $LogRoot = Join-Path $Root 'var\logs'
 $PidFile = Join-Path $RuntimeRoot 'dev-services.json'
 
 if (-not (Test-Path -LiteralPath $BackendPython)) { throw 'Run scripts\setup.ps1 first.' }
-if (Test-Path -LiteralPath $PidFile) { throw 'LakeGuard service PID file exists. Run scripts\stop-dev.ps1 and inspect processes first.' }
+if (Test-Path -LiteralPath $PidFile) { throw 'VeriForge AI service PID file exists. Run scripts\stop-dev.ps1 and inspect processes first.' }
 New-Item -ItemType Directory -Force -Path $RuntimeRoot, $LogRoot | Out-Null
 $env:LAKEGUARD_DATA_DIR = Join-Path $Root 'var'
 $env:LAKEGUARD_BIND_HOST = '127.0.0.1'
@@ -18,7 +18,7 @@ if (-not $env:LAKEGUARD_PROVIDER -and -not $env:LAKEGUARD_AGENT_PROVIDER) {
 }
 
 & $BackendPython -m lakeguard.cli init --data-dir $env:LAKEGUARD_DATA_DIR
-if ($LASTEXITCODE -ne 0) { throw "LakeGuard initialization failed ($LASTEXITCODE)." }
+if ($LASTEXITCODE -ne 0) { throw "VeriForge AI initialization failed ($LASTEXITCODE)." }
 
 $Services = @()
 $Api = Start-Process -FilePath $BackendPython `
@@ -47,6 +47,6 @@ $Web = Start-Process -FilePath $NodeCommand `
 $Services += [pscustomobject]@{ name = 'web'; pid = $Web.Id; started = $Web.StartTime.ToUniversalTime().ToString('o') }
 
 $Services | ConvertTo-Json | Set-Content -LiteralPath $PidFile -Encoding utf8
-Write-Output 'LakeGuard services started on loopback: http://127.0.0.1:3000 (web), http://127.0.0.1:8000 (API).'
+Write-Output 'VeriForge AI services started on loopback: http://127.0.0.1:3000 (web), http://127.0.0.1:8000 (API).'
 Write-Output "Logs: $LogRoot"
 Write-Output 'Bootstrap secret file: var\bootstrap.secret (read locally; never paste it into chat).'

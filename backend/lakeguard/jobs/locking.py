@@ -32,7 +32,7 @@ class WorkerLock:
         except OSError as exc:
             self._stream.close()
             self._stream = None
-            raise WorkerAlreadyRunning("another LakeGuard worker holds the OS lock") from exc
+            raise WorkerAlreadyRunning("another VeriForge AI worker holds the OS lock") from exc
 
     def release(self) -> None:
         if self._stream is None:

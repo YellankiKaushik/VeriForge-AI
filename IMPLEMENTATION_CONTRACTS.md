@@ -1,4 +1,6 @@
-# LakeGuard AI — implementation contracts v0.2
+# VeriForge AI — implementation contracts v0.2
+
+The original contracts use legacy LakeGuard identifiers. See [branding and compatibility](docs/branding.md) and the [as-built architecture](docs/architecture-as-built.md) for current naming and implementation boundaries.
 
 ## Implemented release refinements
 

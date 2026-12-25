@@ -1,4 +1,4 @@
-name: Local MVP checks
+name: VeriForge AI local MVP checks
 
 on:
   push:

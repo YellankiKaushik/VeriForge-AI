@@ -56,7 +56,7 @@ class Settings:
         if not 1 <= timeout <= 60:
             raise ValueError("LAKEGUARD_AGENT_TIMEOUT_SECONDS must be between 1 and 60")
         if host not in {"127.0.0.1", "::1", "localhost"}:
-            raise ValueError("LakeGuard may only bind to a loopback address")
+            raise ValueError("VeriForge AI may only bind to a loopback address")
         folder_config = json.loads(os.environ.get("LAKEGUARD_WATCHED_FOLDERS", "{}"))
         if not isinstance(folder_config, dict) or not all(
             isinstance(key, str) and isinstance(value, str) for key, value in folder_config.items()

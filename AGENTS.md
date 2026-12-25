@@ -1,4 +1,4 @@
-# LakeGuard AI — Codex working agreements
+# VeriForge AI — Codex working agreements
 
 ## Release evidence
 

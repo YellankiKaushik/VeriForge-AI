@@ -1,5 +1,13 @@
 # Changelog
 
+## VeriForge AI local release
+
+- Rebranded the operator workspace, CLI summary and public documentation.
+- Reworked the light workspace shell, navigation, controls and data views.
+- Added responsive visual review, source-backed interface inventory and release hygiene checks.
+- Fixed active-dataset admission conflicts and run-list refresh during verification.
+- Preserved legacy runtime identifiers and the target repository's existing license and CI configuration.
+
 ## Local MVP release candidate
 
 - Added physical sales Gold tables with verified Silver lineage and separate publication intents.

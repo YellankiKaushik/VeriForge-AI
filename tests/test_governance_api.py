@@ -602,6 +602,9 @@ def test_approved_fixture_publishes_real_iceberg_history_and_replaces_v1(
             headers=headers,
         )
         assert exported.status_code == 200
+        assert exported.headers["content-disposition"] == (
+            f'attachment; filename="veriforge-{dataset_id}-{first_snapshot_id}.csv"'
+        )
         assert len(exported.text.splitlines()) == 8
         report = client.get(f"/api/v1/runs/{run_id}/report", headers=headers)
         assert report.status_code == 200

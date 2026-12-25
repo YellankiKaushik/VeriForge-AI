@@ -32,7 +32,7 @@ Missing fields require review of the upstream distribution before redistribution
 | iniconfig | 2.3.1 | MIT |
 | jsonpatch | 1.49 | BSD-3-Clause |
 | jsonpointer | 3.13 | BSD-3-Clause |
-| lakeguard-ai | 0.1.0 | Not recorded |
+| lakeguard-ai (internal package name) | 0.1.0 | Local package metadata has no license field. The target repository's Apache 2.0 license text is preserved in [LICENSE](../LICENSE). |
 | langchain-core | 1.9.6 | MIT |
 | langchain-ollama | 1.2.0 | MIT |
 | langchain-protocol | 0.0.22 | MIT |

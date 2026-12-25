@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $PidFile = Join-Path $Root 'var\runtime\dev-services.json'
 if (-not (Test-Path -LiteralPath $PidFile)) {
-    Write-Output 'No LakeGuard development service record was found.'
+    Write-Output 'No VeriForge AI development service record was found.'
     exit 0
 }
 
@@ -22,7 +22,7 @@ if ($WorkerService) {
         if (-not $WorkerProcess.WaitForExit(180000)) {
             throw 'The worker is still finishing a job. Services remain running. Retry shutdown after it finishes.'
         }
-        Write-Output 'LakeGuard worker stopped after finishing active jobs.'
+        Write-Output 'VeriForge AI worker stopped after finishing active jobs.'
     }
 }
 foreach ($Service in $Services) {
@@ -33,17 +33,17 @@ foreach ($Service in $Services) {
         $RecordedStart = ConvertTo-LakeGuardUtcTime $Service.started
         if ($CurrentStart -eq $RecordedStart -and $Process.ProcessName -in @('python', 'node')) {
             Stop-Process -Id $Process.Id -ErrorAction Stop
-            Write-Output "Stopped LakeGuard $($Service.name) process $($Service.pid)."
+            Write-Output "Stopped VeriForge AI $($Service.name) process $($Service.pid)."
         }
         else {
             Write-Output "Skipped changed or reused PID $($Service.pid) for $($Service.name)."
         }
     }
     catch [Microsoft.PowerShell.Commands.ProcessCommandException] {
-        Write-Output "LakeGuard $($Service.name) process is already stopped."
+        Write-Output "VeriForge AI $($Service.name) process is already stopped."
     }
     catch {
-        Write-Output "Could not stop LakeGuard $($Service.name): $($_.Exception.Message)"
+        Write-Output "Could not stop VeriForge AI $($Service.name): $($_.Exception.Message)"
     }
 }
 Remove-Item -LiteralPath $PidFile -Force

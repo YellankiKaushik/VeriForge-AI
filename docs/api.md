@@ -1,4 +1,4 @@
-# LakeGuard local API
+# VeriForge AI local API
 
 FastAPI serves the local operator API on `127.0.0.1:8000`. Its current OpenAPI schema is generated from the implemented routes and typed models.
 

@@ -1,6 +1,10 @@
 # V3 audit and traceability
 
+The [final handover report](docs/evidence/final-handover.md) records the 91-test backend run, browser and accessibility checks, dependency audits, Bandit review and fresh deterministic demonstration. Security and checkpoint changes are covered by `tests/test_agent_runtime.py` and `tests/test_worker_crash_recovery.py`. The [handover element record](docs/components/handover-elements.md) describes the checkpoint allowlist. The existing requirement statuses below retain their documented scope. Remote CI, sustained capacity and unsupported Gold aggregation shapes remain unverified.
+
 ## Release evidence
+
+The [final handover](docs/evidence/final-handover.md) records the latest security, accessibility and checkout checks. The [earlier release review](docs/evidence/rebrand-release.md) and [security review](docs/evidence/rebrand-security.md) preserve previous results. The [interface inventory](docs/components/as-built-inventory.md) and [release element records](docs/components/rebrand-elements.md) extend the as-built documentation. Historical results below retain their original context.
 
 The current requirement rows below link to [publication](docs/evidence/publication-release.md), [backup](docs/evidence/backup-restore.md), [capacity](docs/evidence/capacity-concurrency.md), [accessibility](docs/evidence/accessibility.md), [runtime](docs/evidence/runtime-release.md), and [security assessment status](docs/evidence/security-assessment.md). [Final release evidence](docs/evidence/final-release.md) records the latest actual local check results and excluded security tests.
 Compared the original template, V2 files and OLake guide. All 49 numbered main sections exist. This is a heading-level inventory, not proof every subsection is fully answered. Ten component records preserve the 37-question design sequence and now link to implementation evidence. Per-API, table, event, model, job and infrastructure records still need a field-by-field as-built review. Current verified outcomes and gaps are recorded below.
@@ -244,7 +248,7 @@ Compared the original template, V2 files and OLake guide. All 49 numbered main s
 | FR-013 | T13 | PASS | `docs/evidence/integration.md`, `docs/evidence/agent-runtime.md`; deterministic rules mode, actual local model provider, and unavailable-provider fallback reporting have execution evidence |
 | FR-014 | T14 | DEFERRED | P1 OLake connector remains outside approved V3 MVP scope. |
 | NFR-PERF-001 | T17 | PARTIAL | `docs/evidence/capacity-concurrency.md` records bounded synthetic timings and input boundaries. Sustained throughput and latency targets remain unmeasured. |
-| NFR-SEC-001 | T07,T13,T15 | NOT_TESTED | `docs/evidence/security-assessment.md`; requested dependency, source, secret, license and adversarial checks were not run. |
+| NFR-SEC-001 | T07,T13,T15 | PARTIAL | `docs/evidence/final-handover.md`; fixes and tests cover the four earlier Bandit findings. Independent adversarial review and production deployment assessment remain outside the local checks. |
 | NFR-REC-001 | T06,T12,T16,T19 | PARTIAL | `docs/evidence/publication-release.md` and `docs/evidence/backup-restore.md` cover process crashes and timed restoration. Absolute Iceberg paths restrict restore to the recorded root. |
 | NFR-SCALE-001 | T04,T17,T19 | PARTIAL | `docs/evidence/capacity-concurrency.md` covers eight admission threads, 100 queued datasets, limits and duplicate requests. Sustained load remains untested. |
 | NFR-MNT-001 | T18 + CI | PARTIAL | Local lint, formatting, typecheck, build and browser tests passed. `.github/workflows/local-ci.yml` is configured. Remote execution remains unverified. npm peer-range warnings remain documented in integration evidence. |
@@ -284,7 +288,7 @@ The Phase 1 ledger below preserves the original vertical slice evidence and hist
 | P1-FRONTEND integrated dashboard | PASS | `docs/evidence/integration.md`; lint, typecheck, production build, standard Playwright workflow and provider-outage Playwright workflow passed |
 
 ## Remaining documentation gate
-Complete the field-by-field 37-question record review for every actual endpoint, table, event, model role, scheduled job and deployment resource. Map each subsection to current source and evidence or mark it N/A/TBD with a reason and owner. The current component-level mapping is in `ELEMENT_RECORDS.md`. No claim of complete template compliance is made until this review is done.
+The source-derived [interface inventory](docs/components/as-built-inventory.md) lists routes, physical tables and literal events. The [release element records](docs/components/rebrand-elements.md) preserve the 37-question structure for the changed components. A field-by-field review of every individual endpoint, table, event, model role, scheduled job and deployment resource remains PARTIAL. The component-level mapping is in `ELEMENT_RECORDS.md`.
 
 ## Challenge gate
 Desktop Codex for all code changes; actual execution and retest; screenshot with prompt and result, hide secrets; form additionally requests visible date/time and max 10MB. Same account email, one entry, 1–2 sentences, deadline 27 Dec 2026 23:59 IST. Optional sample CSV task is not mandatory; demonstrate actual counts. No guaranteed reward.

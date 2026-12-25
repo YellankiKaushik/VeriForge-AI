@@ -62,6 +62,13 @@ class ProviderError(RuntimeError):
         self.code = code
 
 
+class _RejectRedirects(urllib.request.HTTPRedirectHandler):
+    """Local model requests must never be forwarded to another origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def contextual_output_schema(
     role: AgentRole, output_schema: type[BaseModel], context: AgentContext
 ) -> dict:
@@ -240,7 +247,11 @@ class OllamaStructuredProvider:
             model=model_name,
             temperature=0,
             num_predict=2048,
-            client_kwargs={"timeout": request_timeout_seconds},
+            client_kwargs={
+                "timeout": request_timeout_seconds,
+                "follow_redirects": False,
+                "trust_env": False,
+            },
         )
         return cls(client, model_name)
 
@@ -347,7 +358,10 @@ class LocalApiStructuredProvider:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(message, timeout=timeout_seconds) as response:
+            opener = urllib.request.build_opener(
+                urllib.request.ProxyHandler({}), _RejectRedirects()
+            )
+            with opener.open(message, timeout=timeout_seconds) as response:
                 raw = response.read(64 * 1024 + 1)
             if len(raw) > 64 * 1024:
                 raise ProviderError("OUTPUT_LIMIT")

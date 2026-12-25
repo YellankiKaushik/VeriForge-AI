@@ -8,8 +8,39 @@ import aiosqlite
 
 os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
 
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+from lakeguard.agents.schemas import (
+    AgentContext,
+    AgentProvenance,
+    AgentReport,
+    CastColumn,
+    Diagnosis,
+    DropExactDuplicates,
+    NormalizeWhitespace,
+    QuarantineByRule,
+    RemediationProposal,
+)
+
+
+def checkpoint_serializer() -> JsonPlusSerializer:
+    """Allow only the application's typed workflow records in checkpoint payloads."""
+    records = (
+        AgentContext,
+        AgentProvenance,
+        AgentReport,
+        CastColumn,
+        Diagnosis,
+        DropExactDuplicates,
+        NormalizeWhitespace,
+        QuarantineByRule,
+        RemediationProposal,
+    )
+    return JsonPlusSerializer(
+        allowed_msgpack_modules=[(record.__module__, record.__name__) for record in records]
+    )
 
 
 class SqliteGraphCheckpoint:
@@ -27,7 +58,7 @@ class SqliteGraphCheckpoint:
         self.connection.execute("PRAGMA synchronous=FULL")
         self.connection.execute("PRAGMA foreign_keys=ON")
         self.connection.execute("PRAGMA busy_timeout=5000")
-        self.saver = SqliteSaver(self.connection)
+        self.saver = SqliteSaver(self.connection, serde=checkpoint_serializer())
         self.saver.setup()
 
     def close(self) -> None:
@@ -59,7 +90,7 @@ class AsyncSqliteGraphCheckpoint:
         await self.connection.execute("PRAGMA foreign_keys=ON")
         await self.connection.execute("PRAGMA busy_timeout=5000")
         await self.connection.commit()
-        self.saver = AsyncSqliteSaver(self.connection)
+        self.saver = AsyncSqliteSaver(self.connection, serde=checkpoint_serializer())
         await self.saver.setup()
         return self
 

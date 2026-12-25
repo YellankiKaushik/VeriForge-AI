@@ -5,6 +5,8 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+import duckdb
+import pyarrow as pa
 import pytest
 from lakeguard.cli import main
 from lakeguard.domain.contracts import DatasetContract
@@ -17,13 +19,24 @@ from lakeguard.lakehouse.publisher import (
 )
 from lakeguard.quality.arrow import candidate_table
 from lakeguard.quality.engine import QualityError, run_quality_pipeline
-from lakeguard.quality.verification import verify_candidate
+from lakeguard.quality.verification import _numeric_aggregates, verify_candidate
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SALES_BYTES = (FIXTURES / "sales_v1.csv").read_bytes()
 SALES_CONTRACT = DatasetContract.model_validate_json(
     (FIXTURES / "sales_contract.json").read_bytes()
 )
+
+
+def test_numeric_aggregation_never_interprets_field_names_as_sql() -> None:
+    name = 'amount"); DROP TABLE sentinel; --'
+    candidate = pa.table({name: [2, 3], "label": ["a", "b"]})
+    with duckdb.connect(":memory:") as connection:
+        connection.execute("CREATE TABLE sentinel AS SELECT 1 AS value")
+        aggregates = _numeric_aggregates(connection, candidate)
+        assert connection.execute("SELECT value FROM sentinel").fetchone() == (1,)
+    assert aggregates[name] == {"non_null_count": 2, "min": "2", "max": "3", "sum": "5"}
+    assert "label" not in aggregates
 
 
 def test_sales_v1_acceptance_counts_and_output_hash() -> None:

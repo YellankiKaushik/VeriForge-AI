@@ -56,12 +56,12 @@ export function OperationsExplorer({ kind }: { kind: "quality" | "agents" }) {
       <CardHeader eyebrow="Run selection" title={quality ? "Quality analytics" : "Execution records"} />
       {loading ? <LoadingState label="Loading runs" /> : error ? <ErrorState message={error} onRetry={() => void load()} /> : runs.length === 0 ?
         <EmptyState icon={quality ? Activity : Bot} title="No runs recorded" description="Run a dataset to see its recorded evidence here." action={{ label: "View data sources", href: "/datasets" }} /> : <>
-          <div className="space-y-3 border-b border-white/[0.06] p-5 md:p-6">
-            <label className="block text-xs font-semibold text-slate-300" htmlFor="evidence-run">Pipeline run</label>
-            <select id="evidence-run" className="w-full rounded-xl border border-white/10 bg-slate-950 p-3 text-sm text-slate-200" value={selected} onChange={(event) => setSelected(event.target.value)}>
+          <div className="space-y-3 border-b border-line p-5 md:p-6">
+            <label className="block text-xs font-semibold text-ink" htmlFor="evidence-run">Pipeline run</label>
+            <select id="evidence-run" className="w-full rounded-xl border border-line bg-surface p-3 text-sm text-ink" value={selected} onChange={(event) => setSelected(event.target.value)}>
               {runs.map((run) => <option key={run.run_id} value={run.run_id}>{run.dataset_name ?? run.dataset_id} · {run.status} · {run.run_id}</option>)}
             </select>
-            <Link className="text-xs text-cyan-200 hover:underline" href={`/runs/${selected}`}>Open run details →</Link>
+            <Link className="text-xs text-accent-strong hover:underline" href={`/runs/${selected}`}>Open run details →</Link>
           </div>
           {pending ? <EmptyState title="Report is not available yet" description="The worker has not recorded this report. Select another run or open its details." /> : !report ? <LoadingState label="Loading run evidence" /> : quality ? <QualityPanel report={report} /> : <AgentPanel report={report} />}
         </>}

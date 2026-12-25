@@ -6,7 +6,11 @@ import json
 import os
 import subprocess
 import sys
+import threading
+import urllib.error
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
@@ -33,9 +37,24 @@ from lakeguard.orchestration.graph import (
     build_agent_workflow,
     build_approval_wait_graph,
 )
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 RUN_ID = UUID("57407652-7587-4efb-a9be-c61424abce8c")
+
+
+class UntrustedCheckpointRecord(BaseModel):
+    value: str
+
+
+def test_checkpoint_serializer_only_revives_explicit_workflow_types() -> None:
+    from lakeguard.orchestration.checkpoint import checkpoint_serializer
+
+    serializer = checkpoint_serializer()
+    context = AgentContext(run_id=RUN_ID)
+    assert serializer.loads_typed(serializer.dumps_typed(context)) == context
+    untrusted = UntrustedCheckpointRecord(value="synthetic")
+    restored = serializer.loads_typed(serializer.dumps_typed(untrusted))
+    assert not isinstance(restored, UntrustedCheckpointRecord)
 
 
 def test_contextual_schema_and_local_api_adapter(monkeypatch) -> None:
@@ -60,7 +79,10 @@ def test_contextual_schema_and_local_api_adapter(monkeypatch) -> None:
             ).encode()
         )
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr(
+        "urllib.request.build_opener",
+        lambda *handlers: SimpleNamespace(open=fake_urlopen),
+    )
     provider = LocalApiStructuredProvider(
         base_url="http://127.0.0.1:1234/v1", model_name="test-model"
     )
@@ -70,6 +92,67 @@ def test_contextual_schema_and_local_api_adapter(monkeypatch) -> None:
     assert captured["timeout"] == 5
     assert result.value.issue_ids == ["exact_duplicates"]
     assert (result.input_tokens, result.output_tokens) == (12, 8)
+
+
+def test_local_api_does_not_follow_redirects_or_use_environment_proxies(
+    monkeypatch,
+) -> None:
+    received = []
+
+    class Target(BaseHTTPRequestHandler):
+        def do_GET(self):
+            received.append(self.path)
+            self.send_response(200)
+            self.end_headers()
+
+        do_POST = do_GET
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Target) as target:
+
+        class Redirect(Target):
+            def do_POST(self):
+                self.send_response(302)
+                self.send_header(
+                    "Location", f"http://127.0.0.1:{target.server_port}/target"
+                )
+                self.end_headers()
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Redirect) as source:
+            threads = [
+                threading.Thread(target=server.serve_forever, daemon=True)
+                for server in (target, source)
+            ]
+            for thread in threads:
+                thread.start()
+            try:
+                monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
+                monkeypatch.setenv("NO_PROXY", "")
+                provider = LocalApiStructuredProvider(
+                    base_url=f"http://127.0.0.1:{source.server_port}", model_name="test"
+                )
+                with pytest.raises(urllib.error.HTTPError) as error:
+                    asyncio.run(
+                        provider.generate(
+                            "investigator", context_with_issues(), Diagnosis, 5
+                        )
+                    )
+                assert error.value.code == 302
+                assert received == []
+            finally:
+                source.shutdown()
+                target.shutdown()
+                for thread in threads:
+                    thread.join(timeout=5)
+
+
+def test_ollama_clients_disable_redirects_and_environment_proxies() -> None:
+    provider = OllamaStructuredProvider.from_config(model_name="test")
+    for client in (provider.client._client, provider.client._async_client):
+        assert client._client.follow_redirects is False
+        assert client._client.trust_env is False
 
 
 def context_with_issues() -> AgentContext:

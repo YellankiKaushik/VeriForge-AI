@@ -12,6 +12,31 @@ from lakeguard.lakehouse.publisher import canonical_candidate_hash
 from lakeguard.quality.engine import QualityError
 
 
+def _numeric_aggregates(connection: duckdb.DuckDBPyConnection, candidate: pa.Table) -> dict:
+    aggregates = {}
+    for index, field in enumerate(candidate.schema):
+        if not (arrow_types.is_integer(field.type) or arrow_types.is_decimal(field.type)):
+            continue
+        # Project by position into a fixed name so source field names never enter SQL.
+        connection.register("numeric_column", pa.table({"numeric_value": candidate.column(index)}))
+        try:
+            count, minimum, maximum, total = connection.execute(
+                "SELECT count(numeric_value), min(numeric_value), max(numeric_value), "
+                "sum(numeric_value) FROM numeric_column"
+            ).fetchall()[0]
+            aggregates[field.name] = {
+                "non_null_count": count,
+                "min": str(minimum) if minimum is not None else None,
+                "max": str(maximum) if maximum is not None else None,
+                "sum": str(total) if total is not None else None,
+            }
+        except duckdb.OutOfRangeException:
+            aggregates[field.name] = {"status": "NUMERIC_OVERFLOW"}
+        finally:
+            connection.unregister("numeric_column")
+    return aggregates
+
+
 def verify_candidate(
     raw: bytes,
     source_format: str,
@@ -38,25 +63,8 @@ def verify_candidate(
             raise QualityError("DISPOSITION_INVARIANT", "duplicate reference is invalid")
     with duckdb.connect(":memory:") as connection:
         connection.register("candidate", candidate)
-        candidate_count = connection.execute("SELECT count(*) FROM candidate").fetchone()[0]
-        numeric_aggregates = {}
-        for field in candidate.schema:
-            if not (arrow_types.is_integer(field.type) or arrow_types.is_decimal(field.type)):
-                continue
-            column = '"' + field.name.replace('"', '""') + '"'
-            try:
-                count, minimum, maximum, total = connection.execute(
-                    f"SELECT count({column}), min({column}), max({column}), "
-                    f"sum({column}) FROM candidate"
-                ).fetchone()
-                numeric_aggregates[field.name] = {
-                    "non_null_count": count,
-                    "min": str(minimum) if minimum is not None else None,
-                    "max": str(maximum) if maximum is not None else None,
-                    "sum": str(total) if total is not None else None,
-                }
-            except duckdb.OutOfRangeException:
-                numeric_aggregates[field.name] = {"status": "NUMERIC_OVERFLOW"}
+        candidate_count = connection.execute("SELECT count(*) FROM candidate").fetchall()[0][0]
+        numeric_aggregates = _numeric_aggregates(connection, candidate)
     if (
         counts["PENDING_REVIEW"]
         or len(source.rows) != report.raw_rows

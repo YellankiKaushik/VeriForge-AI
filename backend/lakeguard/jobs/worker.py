@@ -320,7 +320,17 @@ class LakeGuardWorker:
         for run_id, job_id, operation_id in publications_to_reconcile:
             try:
                 result = self.publisher.reconcile(operation_id)
-            except Exception:
+            except Exception as exc:
+                LOGGER.warning(
+                    json.dumps(
+                        {
+                            "event": "publication_reconciliation_failed",
+                            "run_id": run_id,
+                            "operation_id": operation_id,
+                            "error_type": type(exc).__name__,
+                        }
+                    )
+                )
                 continue
             with self.session_factory() as db:
                 run = db.get(Run, run_id)
@@ -332,7 +342,17 @@ class LakeGuardWorker:
                     continue
             try:
                 self._publish_gold(run_id, dataset_id, result.snapshot_id, result.candidate_hash)
-            except Exception:
+            except Exception as exc:
+                LOGGER.warning(
+                    json.dumps(
+                        {
+                            "event": "gold_reconciliation_failed",
+                            "run_id": run_id,
+                            "operation_id": operation_id,
+                            "error_type": type(exc).__name__,
+                        }
+                    )
+                )
                 continue
             with self.session_factory() as db:
                 run = db.get(Run, run_id)

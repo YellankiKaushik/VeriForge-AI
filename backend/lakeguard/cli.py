@@ -73,7 +73,9 @@ def _run_pipeline(raw: bytes, source_format: str, contract: DatasetContract, roo
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="lakeguard", description="Local LakeGuard operations")
+    parser = argparse.ArgumentParser(
+        prog="python -m lakeguard.cli", description="Local VeriForge AI operations"
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
     init = subparsers.add_parser("init", help="create local state and a bootstrap secret")
     init.add_argument("--data-dir", default=None)

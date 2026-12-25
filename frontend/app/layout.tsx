@@ -4,7 +4,7 @@ import { SessionProvider } from "@/components/session-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LakeGuard AI · Data reliability",
+  title: "VeriForge AI | Data reliability",
   description: "Local-first, human-governed lakehouse reliability control center.",
 };
 

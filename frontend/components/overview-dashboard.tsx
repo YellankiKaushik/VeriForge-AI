@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowUpRight, Database, ShieldAlert, Sparkles } from "lucide-react";
+import { Activity, ArrowUpRight, CheckCircle2, Database, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, readAllPages } from "@/lib/api";
@@ -49,10 +49,10 @@ export function OverviewDashboard() {
   return (
     <>
       <PageHeading
-        eyebrow="Operational overview"
-        title="Data you can trust."
-        description="A live view of registered sources, pipeline execution, and decisions waiting for an operator. Every number on this page comes from the local LakeGuard API."
-        action={<span className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-2.5 text-xs text-slate-400"><span className="size-1.5 rounded-full bg-cyan-200" /> Local control plane</span>}
+        eyebrow="Workspace"
+        title="Overview"
+        description="Monitor data sources, pipeline runs and decisions waiting for review."
+        action={<Link href="/datasets" className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent-strong px-5 text-sm font-semibold text-white hover:bg-[#174ea6]">Manage data sources</Link>}
       />
 
       {loading && <Card><LoadingState /></Card>}
@@ -62,28 +62,29 @@ export function OverviewDashboard() {
       )}
 
       {!loading && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="stat-grid grid overflow-hidden rounded-xl border border-line bg-surface">
           {data.datasets && <StatCard label="Registered datasets" value={data.datasets.length} note="Sources in the local catalog" icon={Database} tone="cyan" />}
           {data.runs && <StatCard label="Active runs" value={activeRuns ?? 0} note="Queued or processing now" icon={Activity} tone="blue" />}
           {data.approvals && <StatCard label="Awaiting approval" value={data.approvals.length} note="Operator decisions pending" icon={ShieldAlert} tone="amber" />}
-          {data.runs && <StatCard label="Completed runs" value={data.runs.filter((run) => run.status === "SUCCEEDED").length} note="Verified terminal runs" icon={Sparkles} tone="green" />}
+          {data.runs && <StatCard label="Completed runs" value={data.runs.filter((run) => run.status === "SUCCEEDED").length} note="Verified terminal runs" icon={CheckCircle2} tone="green" />}
         </div>
       )}
 
       <div className="mt-6 grid gap-5 xl:grid-cols-[1.45fr_0.8fr]">
         <Card>
-          <CardHeader eyebrow="Execution" title="Recent pipeline runs" description="Current run states from the operational database." action={<Link href="/runs" className="text-xs font-semibold text-cyan-200 hover:text-cyan-100">All runs <span aria-hidden="true">→</span></Link>} />
+          <CardHeader eyebrow="Execution" title="Recent pipeline runs" description="Current run states from the operational database." action={<Link href="/runs" className="text-xs font-semibold text-accent-strong hover:text-accent-strong">All runs <span aria-hidden="true">→</span></Link>} />
           {loading ? <LoadingState label="Loading run history" /> : data.runs?.length === 0 ? <EmptyState icon={Activity} title="No pipeline runs yet" description="Run history will appear here after a dataset is processed by the worker." action={{ label: "View data sources", href: "/datasets" }} /> : data.runs ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" role="region" aria-label="Recent pipeline runs" tabIndex={0}>
+              <p className="px-4 py-2 text-xs text-muted sm:hidden">Scroll horizontally to see all columns.</p>
               <table className="w-full min-w-[520px] text-left text-sm">
-                <thead className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500"><tr><th className="px-6 py-3">Run</th><th className="px-4 py-3">Dataset</th><th className="px-4 py-3">State</th><th className="px-6 py-3 text-right">Created</th></tr></thead>
-                <tbody className="divide-y divide-white/[0.05]">
+                <thead className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted"><tr><th className="px-6 py-3">Run</th><th className="px-4 py-3">Dataset</th><th className="px-4 py-3">State</th><th className="px-6 py-3 text-right">Created</th></tr></thead>
+                <tbody className="divide-y divide-line">
                   {latestRuns.map((run) => (
-                    <tr key={run.run_id} className="hover:bg-white/[0.02]">
-                      <td className="px-6 py-4"><Link href={`/runs/${encodeURIComponent(run.run_id)}`} className="font-mono text-xs text-cyan-100 hover:underline">{run.run_id.slice(0, 8)}</Link></td>
-                      <td className="px-4 py-4 text-slate-300">{run.dataset_name ?? run.dataset_id.slice(0, 8)}</td>
+                    <tr key={run.run_id} className="hover:bg-subtle">
+                      <td className="px-6 py-4"><Link href={`/runs/${encodeURIComponent(run.run_id)}`} className="font-mono text-xs text-accent-strong hover:underline">{run.run_id.slice(0, 8)}</Link></td>
+                      <td className="px-4 py-4 text-ink">{run.dataset_name ?? run.dataset_id.slice(0, 8)}</td>
                       <td className="px-4 py-4"><RunBadge status={run.status} /></td>
-                      <td className="px-6 py-4 text-right text-xs text-slate-500">{formatDate(run.created_at)}</td>
+                      <td className="px-6 py-4 text-right text-xs text-muted">{formatDate(run.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -94,20 +95,12 @@ export function OverviewDashboard() {
 
         <div className="space-y-5">
           <Card>
-            <CardHeader eyebrow="Approvals" title="Operator queue" description="Changes stay paused until a human decision is recorded." action={<Link href="/approvals" aria-label="Open approval inbox" className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-white/[0.05] hover:text-white"><ArrowUpRight size={16} aria-hidden="true" /></Link>} />
+            <CardHeader eyebrow="Approvals" title="Operator queue" description="Changes stay paused until a human decision is recorded." action={<Link href="/approvals" aria-label="Open approval inbox" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-ink"><ArrowUpRight size={16} aria-hidden="true" /></Link>} />
             {loading ? <LoadingState label="Loading approval queue" /> : data.approvals?.length === 0 ? <EmptyState icon={ShieldAlert} title="No pending decisions" description="The approval inbox will show real proposals created by a pipeline run." /> : data.approvals ? (
               <div className="space-y-3 p-5">
-                {data.approvals.slice(0, 3).map((proposal) => <div key={proposal.approval_id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5"><div className="flex items-center justify-between gap-3"><p className="truncate text-sm font-medium text-slate-200">{proposal.dataset_name ?? `Run ${proposal.run_id.slice(0, 8)}`}</p><Badge tone="warning">Review</Badge></div><p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-500">{proposal.rationale}</p></div>)}
+                {data.approvals.slice(0, 3).map((proposal) => <div key={proposal.approval_id} className="rounded-xl border border-line bg-subtle p-3.5"><div className="flex items-center justify-between gap-3"><p className="truncate text-sm font-medium text-ink">{proposal.dataset_name ?? `Run ${proposal.run_id.slice(0, 8)}`}</p><Badge tone="warning">Review</Badge></div><p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">{proposal.rationale}</p></div>)}
               </div>
             ) : <EmptyState title="Approval data unavailable" description="The API did not return approval proposals." />}
-          </Card>
-          <Card className="overflow-hidden">
-            <div className="bg-gradient-to-br from-cyan-300/[0.09] via-teal-300/[0.04] to-transparent p-5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-100/70">Data integrity</p>
-              <h2 className="mt-2 text-base font-semibold text-white">Historical trends need history.</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">Quality charts appear once verified reports contain comparable snapshots. LakeGuard does not invent trend data.</p>
-              <Link href="/lakehouse" className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-cyan-100 hover:text-white">Explore snapshot history <ArrowUpRight size={14} aria-hidden="true" /></Link>
-            </div>
           </Card>
         </div>
       </div>

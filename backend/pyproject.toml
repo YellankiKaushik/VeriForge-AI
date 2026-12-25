@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "lakeguard-ai"
 version = "0.1.0"
-description = "Local-first, human-governed lakehouse reliability platform"
+description = "VeriForge AI local-first, human-governed lakehouse reliability platform"
 requires-python = ">=3.11,<3.12"
 dependencies = [
   "aiosqlite==0.22.1",

@@ -1,5 +1,9 @@
 # Technical element records — as-built review
 
+The [final handover](docs/evidence/final-handover.md) records the provider redirect boundary, fixed verification SQL, recovery diagnostics, checkpoint type allowlist and keyboard accessibility changes. The corresponding [release records](docs/components/handover-elements.md) preserve the 37-question format.
+
+The VeriForge AI workspace and release tooling have a [37-question record](docs/components/rebrand-elements.md). The generated [interface inventory](docs/components/as-built-inventory.md) lists actual routes, dependencies, physical tables, indexes and literal event sites. Regenerate it with `python scripts/export-element-inventory.py` in the backend environment. Field-level request schemas are in [OpenAPI](docs/interfaces/openapi.json). Individual event retention and redaction policies remain incomplete.
+
 ## Release update
 
 [Release element records](docs/components/release-elements.md) cover Gold publication, queued cancellation and backup. [Physical schema](docs/database-schema.sql) and [OpenAPI](docs/interfaces/openapi.json) provide generated field references. The full per-endpoint, per-table and per-event template review remains partial.

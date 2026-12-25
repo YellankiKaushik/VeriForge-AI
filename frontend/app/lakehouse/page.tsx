@@ -50,7 +50,7 @@ export default function LakehousePage() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
+    const timer = window.setTimeout(() => void load(new URLSearchParams(window.location.search).get("dataset") ?? undefined), 0);
     return () => window.clearTimeout(timer);
   }, [load]);
 
@@ -73,7 +73,7 @@ export default function LakehousePage() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `lakeguard-${datasetId.slice(0, 8)}-${snapshotId}.csv`;
+      anchor.download = `veriforge-${datasetId.slice(0, 8)}-${snapshotId}.csv`;
       anchor.click();
       URL.revokeObjectURL(url);
       setNotice(`Exported snapshot ${snapshotId}.`);
@@ -90,19 +90,19 @@ export default function LakehousePage() {
       <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
         <Card>
           <CardHeader eyebrow="Snapshot history" title="Committed versions" description="Only catalog snapshots verified by the backend are shown. Snapshot IDs remain decimal strings." action={<Badge tone="neutral">{loading ? "Loading" : `${snapshots.length} snapshots`}</Badge>} />
-          {loading ? <LoadingState label="Reading catalog snapshot history" /> : datasets.length === 0 ? <EmptyState icon={Layers3} title="No datasets in the catalog" description="Register a dataset before viewing Iceberg history." /> : snapshots.length === 0 ? <EmptyState icon={Layers3} title="No committed snapshots" description="A snapshot appears here only after a candidate is validated, approved when required, and reconciled against the real catalog." /> : <div className="divide-y divide-white/[0.05]">{snapshots.map((snapshot) => <div key={snapshot.snapshot_id} className="flex flex-wrap items-center gap-3 px-5 py-4 md:px-6"><span className="grid size-9 place-items-center rounded-xl bg-cyan-200/[0.07] text-cyan-100"><Layers3 size={16} aria-hidden="true" /></span><div className="min-w-0 flex-1"><p className="break-all font-mono text-xs text-slate-200">{snapshot.snapshot_id}</p><p className="mt-1 text-[11px] text-slate-500">{formatDate(snapshot.committed_at)}{snapshot.operation ? ` · ${snapshot.operation}` : ""}</p>{snapshot.candidate_hash && <p className="mt-1 truncate font-mono text-[10px] text-slate-600">candidate {snapshot.candidate_hash}</p>}</div><Badge tone="neutral">{snapshot.row_count === undefined || snapshot.row_count === null ? "Count pending" : `${snapshot.row_count.toLocaleString()} rows`}</Badge><Button variant="ghost" className="min-h-9 px-3 text-xs" onClick={() => void exportSnapshot(snapshot.snapshot_id)} disabled={!canMutate || busy}><ArrowDownToLine size={14} aria-hidden="true" />Export</Button></div>)}</div>}
+          {loading ? <LoadingState label="Reading catalog snapshot history" /> : datasets.length === 0 ? <EmptyState icon={Layers3} title="No datasets in the catalog" description="Register a dataset before viewing Iceberg history." /> : snapshots.length === 0 ? <EmptyState icon={Layers3} title="No committed snapshots" description="A snapshot appears here only after a candidate is validated, approved when required, and reconciled against the real catalog." /> : <div className="divide-y divide-line">{snapshots.map((snapshot) => <div key={snapshot.snapshot_id} className="flex flex-wrap items-center gap-3 px-5 py-4 md:px-6"><span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent-strong"><Layers3 size={16} aria-hidden="true" /></span><div className="min-w-0 flex-1"><p className="break-all font-mono text-xs text-ink">{snapshot.snapshot_id}</p><p className="mt-1 text-[11px] text-muted">{formatDate(snapshot.committed_at)}{snapshot.operation ? ` · ${snapshot.operation}` : ""}</p>{snapshot.candidate_hash && <p className="mt-1 truncate font-mono text-[10px] text-muted">candidate {snapshot.candidate_hash}</p>}</div><Badge tone="neutral">{snapshot.row_count === undefined || snapshot.row_count === null ? "Count pending" : `${snapshot.row_count.toLocaleString()} rows`}</Badge><Button variant="ghost" className="min-h-9 px-3 text-xs" onClick={() => void exportSnapshot(snapshot.snapshot_id)} disabled={!canMutate || busy}><ArrowDownToLine size={14} aria-hidden="true" />Export</Button></div>)}</div>}
         </Card>
         <Card>
           <CardHeader eyebrow="Comparison" title="Compare two versions" description="Counts are returned from historical scans; no Parquet file listing is treated as a table." />
-          {snapshots.length < 2 ? <EmptyState icon={GitCompareArrows} title="Two snapshots are needed" description="Comparison becomes available after at least two verified versions exist for this dataset." /> : <div className="space-y-4 p-5 md:p-6"><SelectField label="From snapshot" value={fromId} onChange={(event) => setFromId(event.target.value)}>{snapshots.map((snapshot) => <option key={snapshot.snapshot_id} value={snapshot.snapshot_id}>{snapshot.snapshot_id} · {formatDate(snapshot.committed_at)}</option>)}</SelectField><SelectField label="To snapshot" value={toId} onChange={(event) => setToId(event.target.value)}>{snapshots.map((snapshot) => <option key={snapshot.snapshot_id} value={snapshot.snapshot_id}>{snapshot.snapshot_id} · {formatDate(snapshot.committed_at)}</option>)}</SelectField><Button onClick={() => void compare()} disabled={busy || !datasetId || !fromId || !toId || fromId === toId}><GitCompareArrows size={15} aria-hidden="true" />{busy ? "Comparing…" : "Compare snapshots"}</Button>{comparison && <div className="grid grid-cols-2 gap-3 border-t border-white/[0.06] pt-4"><CompareValue label="From rows" value={comparison.from_rows} /><CompareValue label="To rows" value={comparison.to_rows} /><CompareValue label="Delta" value={comparison.delta} /><div className="col-span-2 text-[11px] text-slate-500">Mode · {comparison.comparison_mode}</div></div>}{!canMutate && <p className="text-xs text-slate-500">Sign in to export a snapshot. Comparison is read-only.</p>}</div>}
+          {snapshots.length < 2 ? <EmptyState icon={GitCompareArrows} title="Two snapshots are needed" description="Comparison becomes available after at least two verified versions exist for this dataset." /> : <div className="space-y-4 p-5 md:p-6"><SelectField label="From snapshot" value={fromId} onChange={(event) => setFromId(event.target.value)}>{snapshots.map((snapshot) => <option key={snapshot.snapshot_id} value={snapshot.snapshot_id}>{snapshot.snapshot_id} · {formatDate(snapshot.committed_at)}</option>)}</SelectField><SelectField label="To snapshot" value={toId} onChange={(event) => setToId(event.target.value)}>{snapshots.map((snapshot) => <option key={snapshot.snapshot_id} value={snapshot.snapshot_id}>{snapshot.snapshot_id} · {formatDate(snapshot.committed_at)}</option>)}</SelectField><Button onClick={() => void compare()} disabled={busy || !datasetId || !fromId || !toId || fromId === toId}><GitCompareArrows size={15} aria-hidden="true" />{busy ? "Comparing…" : "Compare snapshots"}</Button>{comparison && <div className="grid grid-cols-2 gap-3 border-t border-line pt-4"><CompareValue label="From rows" value={comparison.from_rows} /><CompareValue label="To rows" value={comparison.to_rows} /><CompareValue label="Delta" value={comparison.delta} /><div className="col-span-2 text-[11px] text-muted">Mode · {comparison.comparison_mode}</div></div>}{!canMutate && <p className="text-xs text-muted">Sign in to export a snapshot. Comparison is read-only.</p>}</div>}
         </Card>
       </div>
       <Card className="mt-5">
         <CardHeader eyebrow="Gold layer" title="Sales aggregates" description="Physical Iceberg snapshots derived from verified Silver versions." />
         {loading ? <LoadingState label="Reading Gold lineage" /> : !gold?.items.length ? <EmptyState icon={Layers3} title="No Gold snapshots" description="Sales datasets produce a Gold snapshot after verified Silver publication." /> : <>
-          <p className="break-all px-5 pb-3 font-mono text-xs text-slate-400 md:px-6">{gold.table_identifier}</p>
-          <div className="divide-y divide-white/[0.05]">{gold.items.map((item) => <div key={item.snapshot_id} className="flex flex-wrap items-center gap-3 px-5 py-4 md:px-6">
-            <div className="min-w-0 flex-1"><p className="break-all font-mono text-xs text-slate-200">Gold {item.snapshot_id}</p><p className="mt-1 break-all font-mono text-xs text-slate-400">Silver {item.source_silver_snapshot_id}</p></div>
+          <p className="break-all px-5 pb-3 font-mono text-xs text-muted md:px-6">{gold.table_identifier}</p>
+          <div className="divide-y divide-line">{gold.items.map((item) => <div key={item.snapshot_id} className="flex flex-wrap items-center gap-3 px-5 py-4 md:px-6">
+            <div className="min-w-0 flex-1"><p className="break-all font-mono text-xs text-ink">Gold {item.snapshot_id}</p><p className="mt-1 break-all font-mono text-xs text-muted">Silver {item.source_silver_snapshot_id}</p></div>
             <Badge tone="neutral">{item.order_count.toLocaleString()} orders</Badge><Badge tone="cyan">Total {item.total_amount}</Badge>{item.is_current && <Badge tone="cyan">Current</Badge>}
           </div>)}</div>
         </>}
@@ -112,7 +112,7 @@ export default function LakehousePage() {
 }
 
 function CompareValue({ label, value }: { label: string; value: number }) {
-  return <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3"><p className="text-[11px] text-slate-500">{label}</p><p className="mt-1 text-lg font-semibold text-slate-100">{value.toLocaleString()}</p></div>;
+  return <div className="rounded-xl border border-line bg-subtle p-3"><p className="text-[11px] text-muted">{label}</p><p className="mt-1 text-lg font-semibold text-ink">{value.toLocaleString()}</p></div>;
 }
 
 function formatDate(value: string) {

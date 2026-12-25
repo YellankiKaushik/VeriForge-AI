@@ -1,4 +1,6 @@
-# LakeGuard V3 — normative engineering refinements
+# VeriForge AI V3 — normative engineering refinements
+
+The original V3 baseline used the LakeGuard name. Historical identifiers and design examples remain for traceability. See [branding exceptions](docs/branding.md).
 
 ## Release evidence update
 

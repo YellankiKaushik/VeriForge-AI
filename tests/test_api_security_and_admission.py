@@ -238,6 +238,44 @@ def test_run_admission_checks_dataset_and_persists_job_and_events(
         )
 
 
+def test_different_upload_cannot_start_while_dataset_run_is_active(
+    client: TestClient,
+) -> None:
+    csrf = login(client)
+    dataset_id = create_sales_dataset(client, csrf).json()["dataset_id"]
+    uploads = []
+    for version in (1, 2):
+        response = client.post(
+            f"/api/v1/datasets/{dataset_id}/uploads",
+            headers=auth_headers(csrf, key=f"upload-version-{version}"),
+            files={
+                "file": (
+                    f"sales-v{version}.csv",
+                    (FIXTURES / f"sales_v{version}.csv").read_bytes(),
+                    "text/csv",
+                )
+            },
+        )
+        assert response.status_code == 201
+        uploads.append(response.json()["upload_id"])
+    first = client.post(
+        f"/api/v1/datasets/{dataset_id}/runs",
+        headers=auth_headers(csrf, key="first-run"),
+        json={"upload_id": uploads[0], "contract_version": 1},
+    )
+    assert first.status_code == 202
+    second = client.post(
+        f"/api/v1/datasets/{dataset_id}/runs",
+        headers=auth_headers(csrf, key="second-run"),
+        json={"upload_id": uploads[1], "contract_version": 1},
+    )
+    assert second.status_code == 409
+    with client.app.state.session_factory() as db:
+        assert (
+            len(db.scalars(select(Run).where(Run.dataset_id == dataset_id)).all()) == 1
+        )
+
+
 def test_csrf_logout_revokes_session(client: TestClient) -> None:
     csrf = login(client)
     denied = client.post("/api/v1/logout", headers={"Origin": ALLOWED_ORIGIN})

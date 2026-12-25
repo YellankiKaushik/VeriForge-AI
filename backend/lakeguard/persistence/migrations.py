@@ -12,4 +12,5 @@ def upgrade_database(database_path: Path) -> None:
         "script_location", str(Path(__file__).resolve().parents[2] / "migrations")
     )
     config.attributes["database_path"] = database_path
+    config.attributes["configure_logging"] = False
     command.upgrade(config, "head")

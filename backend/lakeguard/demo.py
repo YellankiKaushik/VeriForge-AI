@@ -7,7 +7,7 @@ import sqlite3
 import uuid
 from contextlib import closing
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -155,8 +155,10 @@ def run_demo(provider: str = "rules", model: str = "", *, data_root: Path | None
 
 def print_summary(result: dict) -> None:
     print(
-        "LAKEGUARD AI | Synthetic sales | "
-        + datetime.now().astimezone().isoformat(timespec="seconds")
+        "VeriForge AI | Synthetic sales | "
+        + datetime.now(timezone(timedelta(hours=5, minutes=30), "IST")).strftime(
+            "%Y-%m-%d %H:%M:%S IST"
+        )
     )
     for version, run in enumerate(result["runs"], start=1):
         counts, quality = run["counts"], run["quality"]

@@ -1,67 +1,50 @@
-# LakeGuard AI
+# VeriForge AI
 
-LakeGuard AI is a local, human governed DataOps and Apache Iceberg lakehouse application. It accepts CSV and flat JSON, preserves source bytes, checks data contracts, removes exact duplicates, and pauses for operator review when required. The worker independently verifies approved output before publishing physical Silver and sales Gold tables.
+**Reliable data. Verified changes.**
 
-## Working application
+VeriForge AI is a local-first data reliability workspace. It cleans datasets, coordinates AI-assisted remediation with human approval, and publishes verified data to Apache Iceberg.
 
-![Overview with synthetic run metrics](docs/portfolio/overview.png)
+## Why I built this
 
-![Lakehouse snapshot history and Gold lineage](docs/portfolio/lakehouse.png)
+I built VeriForge AI using OpenAI Codex Desktop for the **OLake | Build With Codex** community challenge, shared through the Apache Iceberg Meetup HYD community. The challenge encouraged participants to implement and test a practical coding task. I expanded the suggested CSV-cleaning exercise into a local data reliability application with automated pipelines, AI-assisted remediation, human approvals and real Apache Iceberg snapshots.
 
-![Pending approval in the control center](docs/portfolio/approvals.png)
+The submission deadline is 27 December 2026, 11:59 PM IST. The meetup is scheduled separately for 16 January 2027 in Hyderabad. Attendance is not required for submission. This is an independent participant project, not an official OLake, OpenAI or Google product. Submission and reward eligibility are subject to organizer verification. Event details come from the invitation supplied by the maintainer. [OpenAI Codex](https://openai.com/codex/)
 
-Screenshots were captured from the running local application with synthetic data. See [browser evidence](docs/evidence/accessibility.md).
+## See it running
 
-## Architecture
+![VeriForge AI overview with synthetic dataset and run information](docs/portfolio/veriforge/overview-1440.png)
 
-```mermaid
-flowchart LR
-  UI[Next.js control center] --> API[FastAPI]
-  API --> DB[(Operational SQLite)]
-  API --> Raw[Immutable source files]
-  Worker[Worker and scheduler] --> DB
-  Worker --> Raw
-  Worker --> Graph[LangGraph roles and approvals]
-  Graph --> CP[(SQLite checkpoints)]
-  Graph --> Model[Rules or local model]
-  Worker --> Verify[Independent verification]
-  Verify --> Silver[Silver Iceberg]
-  Silver --> Gold[Sales Gold Iceberg]
-```
+[Approval inbox](docs/portfolio/veriforge/approvals-1440.png) · [Data quality](docs/portfolio/veriforge/quality-1440.png) · [Lakehouse explorer](docs/portfolio/veriforge/lakehouse-1440.png) · [Visual review](docs/evidence/rebrand-release.md)
 
-The investigator, remediator and reporter return typed proposals and reports. Human approval binds the proposed revision to its inputs. Deterministic checks and the publication ledger govern writes. [Full diagrams and recovery sequence](docs/architecture-as-built.md).
+## What it does
 
-## Current implementation
+- **Data processing** registers CSV and flat JSON sources, retains original bytes, profiles data, removes exact duplicates, flags missing values, validates contracts and reconciles row dispositions.
+- **AI and governance** runs investigator, remediator and reporter roles with typed outputs. A deterministic policy controls which changes need review. Operators can approve, edit or reject proposals. Independent verification checks output before publication.
+- **Lakehouse** publishes physical Silver Iceberg tables and physical Gold sales aggregates. The explorer shows snapshot history and Silver-to-Gold lineage. Other contract shapes can publish Silver.
+- **Reliability** uses a persistent queue, schedules, watched-folder intake, SQLite checkpoints, publication reconciliation and local backup and restore. Workers resume eligible work after restart.
 
-The Windows development baseline uses Python 3.11, FastAPI, DuckDB, PyArrow, PyIceberg 0.12.0, SQLite, LangGraph, Next.js and TypeScript. Backend and frontend packages have lockfiles. The runtime defaults to explicit deterministic rules. A local Ollama provider is implemented and has completed a real three role model workflow with the synthetic acceptance data. Other OpenAI compatible local endpoints have an adapter test using a local test double. This project does not require Docker.
+## Run locally on Windows
 
-The integrated implementation includes dataset registration, CSV and JSON uploads, run queue and history, approval review with edit and rejection, durable graph checkpoints, scheduled runs, watched folder intake, reports and export, real Iceberg snapshot history and comparison, an operator dashboard, quality and agent views, and local start and stop scripts. The current release evidence and limitations are in [integration evidence](docs/evidence/integration.md). The requirement by requirement status is in [AUDIT_TRACEABILITY.md](AUDIT_TRACEABILITY.md).
-
-## Windows setup
-
-Use Node.js 20.9 or newer and Python 3.11. The setup script creates the project Python environment, syncs the locked packages and installs the locked frontend packages.
+Prerequisites are Python 3.11 and Node.js 20.9 or newer with npm. The setup script installs locked dependencies into project-local environments. Docker is unnecessary.
 
 ```powershell
 .\scripts\setup.ps1
-```
-
-Start the API, background worker and web app on loopback. The first start creates `var\bootstrap.secret`. Read it locally on the sign in page. Keep the value out of chat, source control and screenshots.
-
-```powershell
 .\scripts\start-dev.ps1
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The API is at [http://127.0.0.1:8000](http://127.0.0.1:8000), with [OpenAPI](http://127.0.0.1:8000/openapi.json). Stop the local services after the worker finishes its current job.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Read the operator bootstrap secret locally from `var\bootstrap.secret`. Keep it out of screenshots and source control. The API is at [http://127.0.0.1:8000](http://127.0.0.1:8000) and [OpenAPI](http://127.0.0.1:8000/openapi.json).
 
 ```powershell
 .\scripts\stop-dev.ps1
 ```
 
-Project state, SQLite databases, uploaded files, warehouse and reports are kept under ignored `var\`. Use the [backup and restore runbook](docs/runbooks/backup-restore.md). Iceberg restoration requires the original data-root path.
+Run the synthetic demonstration without a model service
 
-## Optional local Ollama model
+```powershell
+backend\.venv\Scripts\python.exe -m lakeguard.demo --provider rules --summary
+```
 
-Install Ollama separately. LakeGuard does not call a cloud model automatically. Start the local Ollama server with cloud disabled in one PowerShell window.
+The rules provider is deterministic and does not perform model inference. For optional local inference, install Ollama separately and start it with cloud access disabled. In a PowerShell window
 
 ```powershell
 $env:OLLAMA_NO_CLOUD = '1'
@@ -69,55 +52,94 @@ $env:OLLAMA_MODELS = Join-Path (Get-Location) 'var\models'
 ollama serve
 ```
 
-In a second PowerShell window, pull the selected model once, set the LakeGuard provider variables in that same window and start the app. Model files are kept under the ignored repository `var\models` folder.
+In a second window, use an already installed model or obtain the model separately if desired
 
 ```powershell
-ollama pull qwen2.5:0.5b
 $env:LAKEGUARD_AGENT_PROVIDER = 'ollama'
 $env:LAKEGUARD_OLLAMA_MODEL = 'qwen2.5:0.5b'
 $env:LAKEGUARD_AGENT_TIMEOUT_SECONDS = '60'
 .\scripts\start-dev.ps1
 ```
 
-A real provider run shows the provider, model and role outcome in the run report. An unavailable provider is clearly recorded and does not turn a rules result into a model result.
+Provider failures are recorded and can use the clearly labeled deterministic fallback. See [runtime evidence](docs/evidence/runtime-release.md) for historical real-model results.
 
-## Tests and demonstration
+## Example results
 
-From the repository root, with the setup environments installed:
+The synthetic sales demonstration processes two versions. Missing-value and quarantine counts can refer to the same row.
+
+| Version | Input | Exact duplicates removed | Missing rows flagged | Quarantined | Verified Silver rows | Sales total |
+|---|---:|---:|---:|---:|---:|---:|
+| v1 | 10 | 2 | 1 | 1 | 7 | 280.00 |
+| v2 | 8 | 0 | 0 | 0 | 8 | 370.00 |
+
+The command queries actual Iceberg snapshots and prints their IDs, Gold lineage and totals. See [fresh demo and release evidence](docs/evidence/rebrand-release.md) for execution details. Snapshot IDs change on each run.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  U[Operator] --> UI[Next.js workspace]
+  UI --> API[FastAPI]
+  API --> Raw[Immutable source files]
+  API --> DB[(SQLite jobs and audit)]
+  W[Worker and scheduler] --> DB
+  W --> Raw
+  W --> Q[Deterministic quality checks]
+  Q --> A[Investigator, remediator, reporter]
+  A --> CP[(LangGraph SQLite checkpoints)]
+  A --> P[Policy and human approval]
+  P --> V[Independent verification]
+  V --> S[Silver Iceberg]
+  S --> G[Sales Gold Iceberg]
+  S --> API
+  G --> API
+```
+
+The investigator describes issues, the remediator proposes typed operations and the reporter summarizes verified evidence. Policy and independent checks authorize writes. Scheduling and the worker operate from durable local state. A publication ledger reconciles catalog commits after interruption.
+
+The stack uses FastAPI, DuckDB, PyArrow, PyIceberg, LangGraph, SQLite, Next.js, TypeScript and Tailwind CSS. Backend and frontend dependencies are locked in [uv.lock](backend/uv.lock) and [package-lock.json](frontend/package-lock.json).
+
+## Tests
 
 ```powershell
-backend\.venv\Scripts\python.exe -m ruff check backend tests scripts\check-local-model.py
-backend\.venv\Scripts\python.exe -m ruff format --check backend tests scripts\check-local-model.py
+backend\.venv\Scripts\python.exe -m ruff check backend tests scripts
+backend\.venv\Scripts\python.exe -m ruff format --check backend tests scripts
 backend\.venv\Scripts\python.exe -m pytest tests -q
 Push-Location frontend
 npm run lint
-npm run typecheck
 npm run build
+npm run typecheck
 npm run test:e2e
 Pop-Location
 ```
 
-The provider-outage UI workflow is opt-in because it intentionally points the model client to an unavailable loopback port:
+See the [release evidence](docs/evidence/rebrand-release.md) for actual results, test exclusions and warnings. The provider-outage test is opt-in and uses a closed loopback endpoint
 
 ```powershell
 Push-Location frontend
 $env:LAKEGUARD_E2E_PROVIDER_OUTAGE = '1'
 npm run test:e2e -- e2e/provider-outage.spec.ts
+Remove-Item Env:\LAKEGUARD_E2E_PROVIDER_OUTAGE
 Pop-Location
 ```
 
-Run the integrated synthetic dataset, governance and Iceberg demonstration using the deterministic provider.
+## Documentation
 
-```powershell
-backend\.venv\Scripts\python.exe -m lakeguard.demo --provider rules --summary
-```
+- [Architecture and publication sequence](docs/architecture-as-built.md)
+- [Implementation contracts](IMPLEMENTATION_CONTRACTS.md) and [V3 specification](V3_ENGINEERING_SPEC.md)
+- [API reference](docs/api.md), [OpenAPI schema](docs/interfaces/openapi.json) and [database reference](docs/database.md)
+- [Architecture decisions](docs/adr/) and [technical elements](docs/components/release-elements.md)
+- [Manual handover and feature walkthrough](docs/runbooks/manual-handover.md), [local development](docs/runbooks/local-development.md) and [backup and restore](docs/runbooks/backup-restore.md)
+- [Final handover verification](docs/evidence/final-handover.md)
+- [Requirement ledger](AUDIT_TRACEABILITY.md), [release evidence](docs/evidence/rebrand-release.md) and [historical release evidence](docs/evidence/final-release.md)
+- [Branding exceptions](docs/branding.md), [event notes](docs/event.md), [release notes](docs/release-notes.md) and [changelog](CHANGELOG.md)
 
-For the actual local model, set `LAKEGUARD_AGENT_TIMEOUT_SECONDS` to `60` and use the installed local model name, as shown in the evidence report. The demo writes full output under ignored `var\demos\`. The browser test uses an isolated database and catalog under ignored `var\e2e\`. To save an actual browser screenshot, set `$env:LAKEGUARD_CAPTURE_SCREENSHOTS = '1'` before `npm run test:e2e`.
+## Boundaries and limitations
 
-## Architecture and status
+This is a local synthetic-data MVP. Services bind to loopback. Keep bootstrap secrets, uploads, databases and model files out of Git. Gold supports the documented sales contract shape. Restore requires the original absolute data-root path. Sustained capacity, remote CI and production deployment remain unverified. The historical security assessment was NOT_TESTED; see the release evidence for the current scope. This project is not ready for public deployment.
 
-The [requirement ledger](AUDIT_TRACEABILITY.md), [release report](docs/evidence/final-release.md), [technical plan](docs/plan/implementation-plan.md), and [architecture decisions](docs/adr/) record the verified scope. Gold currently supports the sales contract shape. Cloud operation, OLake and distributed deployment remain future work. Local measurements cover synthetic workloads and restoration at the recorded path. Production readiness is outside this release.
+Previously developed as LakeGuard AI; some internal identifiers and historical evidence retain that name.
 
 ## Attribution and license
 
-LakeGuard uses FastAPI, PyIceberg, DuckDB, PyArrow, LangGraph, SQLite, Next.js, React, Tailwind CSS and other dependencies listed in [Python locks](backend/uv.lock) and [npm locks](frontend/package-lock.json). Each dependency retains its own license. No project license has been declared. ETL Genie source and UI were not incorporated.
+Built with the open-source projects listed in the lockfiles and [dependency inventory](docs/dependency-inventory.md). Their licenses remain with their respective authors. The target repository contains the [Apache License 2.0 text](LICENSE), preserved here. Its appendix retains the standard copyright placeholders. ETL Genie source and UI were not incorporated.
