@@ -12,9 +12,9 @@ The submission deadline is 27 December 2026, 11:59 PM IST. The meetup is schedul
 
 ## See it running
 
-![VeriForge AI overview with synthetic dataset and run information](docs/portfolio/veriforge/overview-1440.png)
+![VeriForge AI overview with synthetic dataset and run information](docs/portfolio/current/overview-desktop.png)
 
-[Approval inbox](docs/portfolio/veriforge/approvals-1440.png) · [Data quality](docs/portfolio/veriforge/quality-1440.png) · [Lakehouse explorer](docs/portfolio/veriforge/lakehouse-1440.png) · [Visual review](docs/evidence/rebrand-release.md)
+[Approval inbox](docs/portfolio/current/approval-pending-desktop.png) · [Data quality](docs/portfolio/current/quality-desktop.png) · [Lakehouse explorer](docs/portfolio/current/lakehouse-desktop.png) · [Screenshot inventory](docs/portfolio/current/README.md)
 
 ## What it does
 
@@ -32,7 +32,23 @@ Prerequisites are Python 3.11 and Node.js 20.9 or newer with npm. The setup scri
 .\scripts\start-dev.ps1
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Read the operator bootstrap secret locally from `var\bootstrap.secret`. Keep it out of screenshots and source control. The API is at [http://127.0.0.1:8000](http://127.0.0.1:8000) and [OpenAPI](http://127.0.0.1:8000/openapi.json).
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Read the operator bootstrap secret privately with `Get-Content -Raw .\var\bootstrap.secret`. Keep it out of screenshots and source control. Startup creates a workspace-owned runtime directory and refuses unmarked or foreign state. The API is at [http://127.0.0.1:8000](http://127.0.0.1:8000) and [OpenAPI](http://127.0.0.1:8000/openapi.json).
+
+### Load the guided sample into the running workspace
+
+Fresh installations start empty. In another terminal at the project root, opt in with
+
+```powershell
+backend\.venv\Scripts\python.exe -m veriforge.guided_demo --step start
+```
+
+Open **Approval inbox**, review the proposed quarantine of the missing customer row, enter a reason and approve it. Wait for the first run to succeed, then run
+
+```powershell
+backend\.venv\Scripts\python.exe -m veriforge.guided_demo --step finish
+```
+
+The second version publishes in the background. Open **Lakehouse** to compare the real Silver and Gold snapshots. Repeating either command reuses matching runs. See the [manual walkthrough](docs/runbooks/manual-handover.md).
 
 ```powershell
 .\scripts\stop-dev.ps1
@@ -41,7 +57,13 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Read the operator bootstrap
 Run the synthetic demonstration without a model service
 
 ```powershell
-backend\.venv\Scripts\python.exe -m lakeguard.demo --provider rules --summary
+backend\.venv\Scripts\python.exe -m veriforge.demo --provider rules --summary
+```
+
+For a screenshot-ready summary with actual command exit codes and selected test results, run
+
+```powershell
+backend\.venv\Scripts\python.exe -m veriforge.challenge
 ```
 
 The rules provider is deterministic and does not perform model inference. For optional local inference, install Ollama separately and start it with cloud access disabled. In a PowerShell window
@@ -55,9 +77,9 @@ ollama serve
 In a second window, use an already installed model or obtain the model separately if desired
 
 ```powershell
-$env:LAKEGUARD_AGENT_PROVIDER = 'ollama'
-$env:LAKEGUARD_OLLAMA_MODEL = 'qwen2.5:0.5b'
-$env:LAKEGUARD_AGENT_TIMEOUT_SECONDS = '60'
+$env:VERIFORGE_AGENT_PROVIDER = 'ollama'
+$env:VERIFORGE_OLLAMA_MODEL = 'qwen2.5:0.5b'
+$env:VERIFORGE_AGENT_TIMEOUT_SECONDS = '60'
 .\scripts\start-dev.ps1
 ```
 
@@ -117,9 +139,9 @@ See the [release evidence](docs/evidence/rebrand-release.md) for actual results,
 
 ```powershell
 Push-Location frontend
-$env:LAKEGUARD_E2E_PROVIDER_OUTAGE = '1'
+$env:VERIFORGE_E2E_PROVIDER_OUTAGE = '1'
 npm run test:e2e -- e2e/provider-outage.spec.ts
-Remove-Item Env:\LAKEGUARD_E2E_PROVIDER_OUTAGE
+Remove-Item Env:\VERIFORGE_E2E_PROVIDER_OUTAGE
 Pop-Location
 ```
 
@@ -138,7 +160,7 @@ Pop-Location
 
 This is a local synthetic-data MVP. Services bind to loopback. Keep bootstrap secrets, uploads, databases and model files out of Git. Gold supports the documented sales contract shape. Restore requires the original absolute data-root path. Sustained capacity, remote CI and production deployment remain unverified. The historical security assessment was NOT_TESTED; see the release evidence for the current scope. This project is not ready for public deployment.
 
-Previously developed as LakeGuard AI; some internal identifiers and historical evidence retain that name.
+The [migration notes](docs/branding.md) explain the narrowly scoped historical checkpoint, catalog and configuration compatibility identifiers.
 
 ## Attribution and license
 

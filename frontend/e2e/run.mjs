@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(frontend, "..");
 const root = path.join(repo, "var", "e2e", randomUUID());
-const python = process.env.LAKEGUARD_E2E_PYTHON ?? path.join(repo, "backend", ".venv", "Scripts", "python.exe");
-const providerOutage = process.env.LAKEGUARD_E2E_PROVIDER_OUTAGE === "1";
+const python = process.env.VERIFORGE_E2E_PYTHON ?? path.join(repo, "backend", ".venv", "Scripts", "python.exe");
+const providerOutage = process.env.VERIFORGE_E2E_PROVIDER_OUTAGE === "1";
 
 async function createClosedLoopbackPort() {
   const server = net.createServer();
@@ -30,17 +30,17 @@ async function createClosedLoopbackPort() {
 }
 
 const outagePort = providerOutage ? await createClosedLoopbackPort() : undefined;
-const env = { ...process.env, LAKEGUARD_DATA_DIR: root, LAKEGUARD_E2E_ROOT: root,
-  LAKEGUARD_BIND_HOST: "127.0.0.1", LAKEGUARD_API_PORT: "8000",
-  LAKEGUARD_ALLOWED_ORIGIN: "http://127.0.0.1:3000",
-  LAKEGUARD_AGENT_PROVIDER: providerOutage ? "ollama" : "rules",
-  LAKEGUARD_AGENT_TIMEOUT_SECONDS: providerOutage ? "2" : process.env.LAKEGUARD_AGENT_TIMEOUT_SECONDS ?? "30",
+const env = { ...process.env, VERIFORGE_DATA_DIR: root, VERIFORGE_E2E_ROOT: root,
+  VERIFORGE_BIND_HOST: "127.0.0.1", VERIFORGE_API_PORT: "8000",
+  VERIFORGE_ALLOWED_ORIGIN: "http://127.0.0.1:3000",
+  VERIFORGE_AGENT_PROVIDER: providerOutage ? "ollama" : "rules",
+  VERIFORGE_AGENT_TIMEOUT_SECONDS: providerOutage ? "2" : process.env.VERIFORGE_AGENT_TIMEOUT_SECONDS ?? "30",
   ...(providerOutage ? {
-    LAKEGUARD_OLLAMA_MODEL: "lakeguard-outage-test",
-    LAKEGUARD_OLLAMA_BASE_URL: `http://127.0.0.1:${outagePort}`,
+    VERIFORGE_OLLAMA_MODEL: "veriforge-outage-test",
+    VERIFORGE_OLLAMA_BASE_URL: `http://127.0.0.1:${outagePort}`,
   } : {}) };
 fs.mkdirSync(root, { recursive: true });
-const initialized = spawnSync(python, ["-m", "lakeguard.cli", "init", "--data-dir", root],
+const initialized = spawnSync(python, ["-m", "veriforge.cli", "init", "--data-dir", root],
   { cwd: path.join(repo, "backend"), env, stdio: "inherit" });
 if (initialized.status !== 0) process.exit(initialized.status ?? 1);
 
@@ -62,8 +62,8 @@ async function waitFor(url) {
 }
 let code = 1;
 try {
-  start("api", python, ["-m", "uvicorn", "lakeguard.api.app:app", "--host", "127.0.0.1", "--port", "8000"], path.join(repo, "backend"));
-  start("worker", python, ["-m", "lakeguard.worker"], path.join(repo, "backend"));
+  start("api", python, ["-m", "uvicorn", "veriforge.api.app:app", "--host", "127.0.0.1", "--port", "8000"], path.join(repo, "backend"));
+  start("worker", python, ["-m", "veriforge.worker"], path.join(repo, "backend"));
   start("web", process.execPath, [path.join(frontend, "node_modules", "next", "dist", "bin", "next"), "dev", "--hostname", "127.0.0.1", "--port", "3000"], frontend);
   await waitFor("http://127.0.0.1:8000/health/live");
   await waitFor("http://127.0.0.1:3000/login");

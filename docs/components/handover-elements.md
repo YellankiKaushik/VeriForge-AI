@@ -4,7 +4,7 @@ This record covers the checkpoint serializer and its integration with the existi
 
 | Question | As built |
 |---|---|
-| 01 Identity | `backend/lakeguard/orchestration/checkpoint.py`, `checkpoint_serializer` |
+| 01 Identity | `backend/veriforge/orchestration/checkpoint.py`, `checkpoint_serializer` |
 | 02 Purpose | Persist and restore typed workflow state |
 | 03 Owner | Orchestration maintainer |
 | 04 Responsibility | Configure serialization for both SQLite savers |

@@ -8,18 +8,18 @@ from pathlib import Path
 import duckdb
 import pyarrow as pa
 import pytest
-from lakeguard.cli import main
-from lakeguard.domain.contracts import DatasetContract
-from lakeguard.ingestion.parser import IngestionError, parse_source
-from lakeguard.ingestion.storage import store_raw_bytes
-from lakeguard.lakehouse.publisher import (
+from veriforge.cli import main
+from veriforge.domain.contracts import DatasetContract
+from veriforge.ingestion.parser import IngestionError, parse_source
+from veriforge.ingestion.storage import store_raw_bytes
+from veriforge.lakehouse.publisher import (
     canonical_candidate_hash,
     iceberg_schema_from_contract,
     schema_fingerprint,
 )
-from lakeguard.quality.arrow import candidate_table
-from lakeguard.quality.engine import QualityError, run_quality_pipeline
-from lakeguard.quality.verification import _numeric_aggregates, verify_candidate
+from veriforge.quality.arrow import candidate_table
+from veriforge.quality.engine import QualityError, run_quality_pipeline
+from veriforge.quality.verification import _numeric_aggregates, verify_candidate
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SALES_BYTES = (FIXTURES / "sales_v1.csv").read_bytes()

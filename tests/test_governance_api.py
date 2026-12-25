@@ -8,14 +8,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from lakeguard.api.app import create_app
-from lakeguard.config import Settings
-from lakeguard.jobs.worker import LakeGuardWorker
-from lakeguard.lakehouse.catalog import LocalSqlCatalogConfig
-from lakeguard.lakehouse.intents import SqlitePublicationIntentRepository
-from lakeguard.lakehouse.publisher import IcebergPublisher, table_identifier_for_dataset
-from lakeguard.persistence.migrations import upgrade_database
-from lakeguard.persistence.models import (
+from sqlalchemy import select
+from veriforge.api.app import create_app
+from veriforge.config import Settings
+from veriforge.jobs.worker import VeriForgeWorker
+from veriforge.lakehouse.catalog import LocalSqlCatalogConfig
+from veriforge.lakehouse.intents import SqlitePublicationIntentRepository
+from veriforge.lakehouse.publisher import IcebergPublisher, table_identifier_for_dataset
+from veriforge.persistence.migrations import upgrade_database
+from veriforge.persistence.models import (
     Approval,
     Job,
     Proposal,
@@ -24,7 +25,6 @@ from lakeguard.persistence.models import (
     Run,
     RunEvent,
 )
-from sqlalchemy import select
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ORIGIN = "http://127.0.0.1:3000"
@@ -82,7 +82,7 @@ def _waiting_run(
     )
     assert queued.status_code == 202
     run_id = queued.json()["run_id"]
-    worker = LakeGuardWorker(
+    worker = VeriForgeWorker(
         settings, app.state.session_factory, worker_id="governance-test"
     )
     assert worker.run_once()
@@ -174,7 +174,7 @@ def test_approval_is_durable_idempotent_and_worker_materializes_quarantine(
             assert intent is not None and intent.state == "PENDING"
             assert job is not None and job.state == "QUEUED"
 
-        worker = LakeGuardWorker(
+        worker = VeriForgeWorker(
             settings, client.app.state.session_factory, worker_id="resume-test"
         )
         assert worker.run_once()
@@ -391,12 +391,12 @@ def test_approved_run_resumes_and_publishes_in_new_worker_process(
 import sqlite3
 import sys
 from pathlib import Path
-from lakeguard.config import Settings
-from lakeguard.jobs.worker import LakeGuardWorker
-from lakeguard.lakehouse.catalog import LocalSqlCatalogConfig
-from lakeguard.lakehouse.intents import SqlitePublicationIntentRepository
-from lakeguard.lakehouse.publisher import IcebergPublisher
-from lakeguard.persistence.db import make_engine, make_session_factory
+from veriforge.config import Settings
+from veriforge.jobs.worker import VeriForgeWorker
+from veriforge.lakehouse.catalog import LocalSqlCatalogConfig
+from veriforge.lakehouse.intents import SqlitePublicationIntentRepository
+from veriforge.lakehouse.publisher import IcebergPublisher
+from veriforge.persistence.db import make_engine, make_session_factory
 root = Path(sys.argv[1])
 settings = Settings(data_root=root)
 engine = make_engine(settings.database_path)
@@ -407,7 +407,7 @@ connection.execute("PRAGMA busy_timeout = 5000")
 publisher = IcebergPublisher(LocalSqlCatalogConfig(
     "lakeguard", root / "catalog" / "catalog.sqlite", root / "warehouse"),
     SqlitePublicationIntentRepository(connection))
-worker = LakeGuardWorker(
+worker = VeriForgeWorker(
     settings, make_session_factory(engine), worker_id="process-resume", publisher=publisher
 )
 if not worker.run_once():
@@ -493,7 +493,7 @@ def test_approved_fixture_publishes_real_iceberg_history_and_replaces_v1(
             key="integrated-approve",
         )
         assert approved.status_code == 202
-        worker = LakeGuardWorker(
+        worker = VeriForgeWorker(
             settings,
             client.app.state.session_factory,
             worker_id="iceberg-integration",

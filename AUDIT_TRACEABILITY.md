@@ -236,13 +236,13 @@ Compared the original template, V2 files and OLake guide. All 49 numbered main s
 | FR-001 | T01 | PASS | `docs/evidence/challenge-demo.md`, `docs/evidence/integration.md`; `tests/test_quality_pipeline.py`; actual CSV/JSON, HTTP upload, byte hash, limits and raw storage |
 | FR-002 | T02 | PASS | `docs/evidence/integration.md`; `tests/test_quality_pipeline.py`; actual V3 v1/v2 profile and candidate evidence |
 | FR-003 | T03 | PASS | `docs/evidence/integration.md`; `tests/test_quality_pipeline.py`, `tests/test_governance_api.py`; exact dedupe, disposition reconciliation and approved quarantine |
-| FR-004 | T04 | PASS | `docs/evidence/integration.md`; `tests/test_scheduling_intake.py`, `frontend/e2e/lakeguard.spec.ts`; dataset-scoped storage, persistent runs and jobs |
+| FR-004 | T04 | PASS | `docs/evidence/integration.md`; `tests/test_scheduling_intake.py`, `frontend/e2e/veriforge.spec.ts`; dataset-scoped storage, persistent runs and jobs |
 | FR-005 | T05 | PASS | `docs/evidence/integration.md`, `docs/evidence/agent-runtime.md`; actual Ollama investigator, remediator and reporter success on synthetic v1 |
 | FR-006 | T06 | PASS | `docs/evidence/integration.md`; `tests/test_governance_api.py`, `tests/test_agent_runtime.py`; approve/reject/edit/expiry and approved run resume in a new worker process through Iceberg publication |
-| FR-007 | T07 | PASS | `docs/evidence/integration.md`; `backend/lakeguard/quality/verification.py`, `tests/test_quality_pipeline.py`; DuckDB totals, source ordinals and deliberately corrupted candidate rejection |
+| FR-007 | T07 | PASS | `docs/evidence/integration.md`; `backend/veriforge/quality/verification.py`, `tests/test_quality_pipeline.py`; DuckDB totals, source ordinals and deliberately corrupted candidate rejection |
 | FR-008 | T08 | PASS | `docs/evidence/integration.md`, `docs/evidence/phase-2-iceberg.md`; real Iceberg snapshots, historical scans, comparison and export |
 | FR-009 | T09 | PASS | `docs/evidence/integration.md`; `tests/test_scheduling_intake.py`; background scheduled processing, folder intake, stabilization and duplicate prevention |
-| FR-010 | T10 | PASS | `docs/evidence/integration.md`; `frontend/e2e/lakeguard.spec.ts`, `frontend/e2e/provider-outage.spec.ts`; browser verified actual API data, approval, quality, agents, lakehouse, and provider-fallback reporting |
+| FR-010 | T10 | PASS | `docs/evidence/integration.md`; `frontend/e2e/veriforge.spec.ts`, `frontend/e2e/provider-outage.spec.ts`; browser verified actual API data, approval, quality, agents, lakehouse, and provider-fallback reporting |
 | FR-011 | T11 | PASS | `docs/evidence/integration.md`; actual DuckDB numeric aggregates in verified run report and real Iceberg CSV export |
 | FR-012 | T12 | PASS | `docs/evidence/publication-release.md`; `tests/test_iceberg_publication.py`, `tests/test_worker_crash_recovery.py`; separate processes cover death before commit, after catalog commit before ledger update, and after ledger update before run completion. Replays verify one logical operation and preserve history. |
 | FR-013 | T13 | PASS | `docs/evidence/integration.md`, `docs/evidence/agent-runtime.md`; deterministic rules mode, actual local model provider, and unavailable-provider fallback reporting have execution evidence |

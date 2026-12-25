@@ -1,2 +1,4 @@
 # Preserve Markdown hard breaks in the original Phase 0 evidence.
 docs/evidence/phase-0.md whitespace=-blank-at-eol
+tests/fixtures/*.csv text eol=lf
+tests/fixtures/*.json text eol=lf

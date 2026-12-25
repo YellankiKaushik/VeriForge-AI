@@ -22,9 +22,9 @@ The API and logs are available locally at port 8000 and `var\logs\`. `var\runtim
 
 ## Optional local provider
 
-Set `LAKEGUARD_AGENT_PROVIDER=ollama`, `LAKEGUARD_OLLAMA_MODEL=<installed local model>`, and `OLLAMA_NO_CLOUD=1` in the environment inherited by the API and worker before startup. The default provider is `rules`. The two modes appear distinctly in run provenance. No remote provider is selected automatically.
+Set `VERIFORGE_AGENT_PROVIDER=ollama`, `VERIFORGE_OLLAMA_MODEL=<installed local model>`, and `OLLAMA_NO_CLOUD=1` in the environment inherited by the API and worker before startup. The default provider is `rules`. The two modes appear distinctly in run provenance. No remote provider is selected automatically.
 
-To use watched folders, configure `LAKEGUARD_WATCHED_FOLDERS` as a JSON object that maps each dataset UUID to an absolute local folder. The worker checks for stable files periodically. Enable or disable interval schedules through the Data Sources page or the schedule API. Both paths use the same durable job admission and duplicate prevention logic.
+To use watched folders, configure `VERIFORGE_WATCHED_FOLDERS` as a JSON object that maps each dataset UUID to an absolute local folder. The worker checks for stable files periodically. Enable or disable interval schedules through the Data Sources page or the schedule API. Both paths use the same durable job admission and duplicate prevention logic.
 
 ## Stop services
 

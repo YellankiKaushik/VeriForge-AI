@@ -3,7 +3,7 @@ requires = ["hatchling>=1.28,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "lakeguard-ai"
+name = "veriforge-ai"
 version = "0.1.0"
 description = "VeriForge AI local-first, human-governed lakehouse reliability platform"
 requires-python = ">=3.11,<3.12"
@@ -33,7 +33,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["lakeguard"]
+packages = ["veriforge", "lakeguard"]
 
 [tool.pytest.ini_options]
 testpaths = ["../tests"]

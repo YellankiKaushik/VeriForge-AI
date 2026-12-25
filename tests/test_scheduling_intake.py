@@ -11,17 +11,18 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from lakeguard.api.security import timestamp
-from lakeguard.config import Settings
-from lakeguard.jobs.intake import FolderBinding, FolderIntakeService
-from lakeguard.jobs.scheduler import ScheduleService, run_fingerprint
-from lakeguard.jobs.worker import LakeGuardWorker
-from lakeguard.lakehouse.catalog import LocalSqlCatalogConfig
-from lakeguard.lakehouse.intents import SqlitePublicationIntentRepository
-from lakeguard.lakehouse.publisher import IcebergPublisher
-from lakeguard.persistence.db import make_engine, make_session_factory
-from lakeguard.persistence.migrations import upgrade_database
-from lakeguard.persistence.models import (
+from sqlalchemy import func, select
+from veriforge.api.security import timestamp
+from veriforge.config import Settings
+from veriforge.jobs.intake import FolderBinding, FolderIntakeService
+from veriforge.jobs.scheduler import ScheduleService, run_fingerprint
+from veriforge.jobs.worker import VeriForgeWorker
+from veriforge.lakehouse.catalog import LocalSqlCatalogConfig
+from veriforge.lakehouse.intents import SqlitePublicationIntentRepository
+from veriforge.lakehouse.publisher import IcebergPublisher
+from veriforge.persistence.db import make_engine, make_session_factory
+from veriforge.persistence.migrations import upgrade_database
+from veriforge.persistence.models import (
     Contract,
     Dataset,
     Job,
@@ -30,7 +31,6 @@ from lakeguard.persistence.models import (
     Schedule,
     Upload,
 )
-from sqlalchemy import func, select
 
 NOW = datetime(2026, 12, 24, 12, 0, tzinfo=UTC)
 RAW = b"id,value\n1,10\n2,20\n"
@@ -138,7 +138,7 @@ def test_background_worker_executes_due_schedule_without_manual_run(state) -> No
         ),
         SqlitePublicationIntentRepository(connection),
     )
-    worker = LakeGuardWorker(Settings(data_root=root), factory, publisher=publisher)
+    worker = VeriForgeWorker(Settings(data_root=root), factory, publisher=publisher)
     thread = threading.Thread(target=worker.run_forever)
     thread.start()
     try:

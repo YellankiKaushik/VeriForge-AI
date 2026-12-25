@@ -8,8 +8,8 @@ import tempfile
 from pathlib import Path
 
 from fastapi.routing import APIRoute
-from lakeguard.api.app import create_app
-from lakeguard.config import Settings
+from veriforge.api.app import create_app
+from veriforge.config import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -118,7 +118,7 @@ def main() -> None:
         "| Kind | Name | Source |",
         "|---|---|---|",
     ]
-    for source in sorted((ROOT / "backend/lakeguard").rglob("*.py")):
+    for source in sorted((ROOT / "backend/veriforge").rglob("*.py")):
         tree = ast.parse(source.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):

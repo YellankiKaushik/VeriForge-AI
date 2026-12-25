@@ -1,5 +1,7 @@
 # Final VeriForge AI handover
 
+This is historical evidence. Use the [current final acceptance report](final-migration.md) and [manual walkthrough](../runbooks/manual-handover.md) for the standalone release workspace and current commands.
+
 This is a local MVP handover. The [manual walkthrough](../runbooks/manual-handover.md) covers setup, sign-in, synthetic samples and every workspace screen. Earlier [release evidence](rebrand-release.md) and [security evidence](rebrand-security.md) remain available.
 
 ## Security review

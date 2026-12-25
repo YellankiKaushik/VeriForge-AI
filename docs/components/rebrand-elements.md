@@ -4,7 +4,7 @@ These records extend [ELEMENT_RECORDS.md](../../ELEMENT_RECORDS.md). The [interf
 
 | Question | Workspace | Dataset admission | Release checks |
 |---|---|---|---|
-| 01 Identity | `frontend/components/app-shell.tsx` and `frontend/app/` | `backend/lakeguard/api/app.py` | `scripts/check-release-hygiene.py` and `scripts/export-element-inventory.py` |
+| 01 Identity | `frontend/components/app-shell.tsx` and `frontend/app/` | `backend/veriforge/api/app.py` | `scripts/check-release-hygiene.py` and `scripts/export-element-inventory.py` |
 | 02 Purpose | Navigate real operator data | Admit one active run per dataset | Inventory interfaces and check release hygiene |
 | 03 Owner | Frontend maintainer | API maintainer | Integration maintainer |
 | 04 Responsibility | Render status, actions and navigation | Validate ownership and persist jobs | Report source-derived records and pattern matches |

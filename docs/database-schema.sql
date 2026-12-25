@@ -150,8 +150,8 @@ CREATE TABLE "publications" (
 	created_at VARCHAR(32),
 	PRIMARY KEY (id),
 	CONSTRAINT uq_publications_operation UNIQUE (operation_id),
-	CONSTRAINT uq_publications_run UNIQUE (run_id),
 	CONSTRAINT ck_publications_state CHECK (state IN ('INTENT','COMMITTED','RECOVERY_REQUIRED')),
+	CONSTRAINT uq_publications_run UNIQUE (run_id),
 	FOREIGN KEY(run_id) REFERENCES runs (id) ON DELETE RESTRICT
 );
 

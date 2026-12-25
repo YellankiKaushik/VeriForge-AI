@@ -1,6 +1,6 @@
 # VeriForge AI local MVP release notes
 
-VeriForge AI runs on one machine with a FastAPI service, background worker, Next.js control center and local SQLite and Iceberg stores. Synthetic sales data demonstrates approval, historical Silver and Gold snapshots, and verified totals. Previously developed as LakeGuard AI, the application retains compatible internal identifiers and historical evidence.
+VeriForge AI runs on one machine with a FastAPI service, background worker, Next.js control center and local SQLite and Iceberg stores. Synthetic sales data demonstrates approval, historical Silver and Gold snapshots, and verified totals. The [migration notes](branding.md) explain the retained historical identifiers.
 
 The current release refreshes the original visual identity and operator workspace. See the [rebrand verification](evidence/rebrand-release.md) for the tested scope and remaining limits.
 

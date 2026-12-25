@@ -9,16 +9,16 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from lakeguard.api.app import create_app
-from lakeguard.api.security import timestamp
-from lakeguard.config import Settings
-from lakeguard.ingestion.parser import IngestionError, parse_csv
-from lakeguard.jobs.locking import WorkerAlreadyRunning, WorkerLock
-from lakeguard.jobs.scheduler import QUEUE_LIMIT, admit_automatic_run
-from lakeguard.persistence.db import make_engine, make_session_factory
-from lakeguard.persistence.migrations import upgrade_database
-from lakeguard.persistence.models import Contract, Dataset, Job, Run, Upload
 from sqlalchemy import func, select, text
+from veriforge.api.app import create_app
+from veriforge.api.security import timestamp
+from veriforge.config import Settings
+from veriforge.ingestion.parser import IngestionError, parse_csv
+from veriforge.jobs.locking import WorkerAlreadyRunning, WorkerLock
+from veriforge.jobs.scheduler import QUEUE_LIMIT, admit_automatic_run
+from veriforge.persistence.db import make_engine, make_session_factory
+from veriforge.persistence.migrations import upgrade_database
+from veriforge.persistence.models import Contract, Dataset, Job, Run, Upload
 
 
 def test_concurrent_admission_and_queue_bound(tmp_path: Path) -> None:
@@ -144,7 +144,7 @@ def test_default_upload_size_boundary(tmp_path: Path) -> None:
             json={"bootstrap_secret": "synthetic-capacity-example-123456789"},
         )
         assert login.status_code == 204
-        headers = origin | {"X-LakeGuard-CSRF": login.headers["x-lakeguard-csrf"]}
+        headers = origin | {"X-VeriForge-CSRF": login.headers["x-veriforge-csrf"]}
         dataset = client.post(
             "/api/v1/datasets",
             headers=headers | {"Idempotency-Key": "capacity-dataset"},

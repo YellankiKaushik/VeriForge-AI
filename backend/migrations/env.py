@@ -4,9 +4,9 @@ from logging.config import fileConfig
 
 from alembic import context
 
-from lakeguard.config import Settings
-from lakeguard.persistence.db import make_engine
-from lakeguard.persistence.models import Base
+from veriforge.config import Settings
+from veriforge.persistence.db import make_engine
+from veriforge.persistence.models import Base
 
 config = context.config
 if config.config_file_name is not None and config.attributes.get("configure_logging", True):

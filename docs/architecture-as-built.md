@@ -1,6 +1,6 @@
 # VeriForge AI local architecture
 
-The public workspace uses the VeriForge AI identity. Stable Python, environment, checkpoint and catalog identifiers retain the former LakeGuard name. See [branding and compatibility](branding.md). The UI reads actual API state and keeps operator decisions separate from model proposals.
+The workspace uses the `veriforge` Python package and `VERIFORGE_` settings. New catalogs and snapshot properties use the current identity. Historical checkpoints, catalog identities and operation IDs remain readable through the [compatibility boundary](branding.md). The UI reads actual API state and keeps operator decisions separate from model proposals.
 
 ```mermaid
 flowchart LR

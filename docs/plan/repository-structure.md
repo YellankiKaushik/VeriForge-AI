@@ -16,11 +16,12 @@ This is the as-built local repository layout. Runtime databases, synthetic demo 
 ├── backend/
 │   ├── pyproject.toml
 │   ├── uv.lock
-│   ├── migrations/versions/0001_initial_schema.py ... 0004_publication_intent_adapter.py
-│   └── lakeguard/
-│       ├── agents/ domain/ ingestion/ quality/
-│       ├── api/ persistence/ jobs/ orchestration/
-│       └── lakehouse/ execution/ observability/ governance/
+│   ├── migrations/versions/0001_initial_schema.py ... 0005_gold_publications.py
+│   ├── veriforge/
+│   │   ├── agents/ domain/ ingestion/ quality/
+│   │   ├── api/ persistence/ jobs/ orchestration/
+│   │   └── lakehouse/
+│   └── lakeguard/ (historical checkpoint type compatibility only)
 ├── frontend/
 │   ├── package.json
 │   ├── package-lock.json

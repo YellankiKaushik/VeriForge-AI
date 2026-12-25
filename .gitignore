@@ -49,3 +49,4 @@ Thumbs.db
 .worktrees/
 dist/
 build/
+frontend/next-env.d.ts

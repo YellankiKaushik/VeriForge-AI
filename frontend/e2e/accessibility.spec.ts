@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 test("workspace screens support accessible navigation", async ({ page }) => {
-  const root = process.env.LAKEGUARD_E2E_ROOT;
+  const root = process.env.VERIFORGE_E2E_ROOT;
   if (!root) throw new Error("Run through npm run test:e2e.");
   await page.goto("/login");
   const loginScan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

@@ -1,19 +1,17 @@
-# Branding and compatibility
+# Naming and compatibility
 
-Previously developed as LakeGuard AI; some internal identifiers and historical evidence retain that name. VeriForge AI is the public product name. The intended repository slug is `VeriForge-AI`.
+VeriForge AI is the application identity. The primary Python package is `veriforge`, the distribution is `veriforge-ai`, and current environment settings use `VERIFORGE_`. Use `python -m veriforge.demo` for the isolated demonstration and `python -m veriforge.guided_demo` for the opt-in running workspace.
 
-| Location | Retained occurrence | Reason | Migration risk |
-|---|---|---|---|
-| `backend/lakeguard/` and `backend/pyproject.toml` | Python import and distribution name | Existing scripts, tests and locked dependencies | High, import and lock compatibility |
-| `backend/lakeguard/config.py`, scripts, environment examples and CI | `LAKEGUARD_*` | Existing operator configuration | High, deployments silently change settings |
-| `backend/lakeguard/orchestration/` and `agents/` | `lakeguard-agent-v1` | Persisted graph and prompt versions | High, checkpoint resume and provenance |
-| `backend/lakeguard/lakehouse/` | Catalog namespace and snapshot properties | Existing tables, lineage and reconciliation | High, historical queries and recovery |
-| `backend/lakeguard/quality/export.py` | `_lakeguard_*` quarantine column names | Existing export schema | High, downstream CSV consumers |
-| `frontend/next.config.ts` and `frontend/e2e/` | Environment names and test identifiers | Stable local startup and test contracts | Medium, scripts and CI |
-| `docs/evidence/`, original design documents, Git history and `docs/portfolio/` historical images | Original product name and original results | Preserve provenance and actual outputs | High, rewriting would misrepresent history |
+The migration preserves the following persisted contracts.
 
-The operator UI, API title, demo heading, download filenames and current setup messages use VeriForge AI. Agent version labels display the version suffix while raw reports retain their original identifiers. Internal API routes, storage and runtime identifiers remain compatible. Historical evidence is preserved verbatim. The new geometric mark is original and does not use Google assets.
+| Legacy reference | Reason and behavior |
+|---|---|
+| `backend/lakeguard` | Small compatibility package resolves historical LangGraph checkpoint type names to the current typed records. It contains no application entry points. |
+| `LAKEGUARD_` settings | Non-secret settings remain readable with a deprecation warning when the new setting is absent. New settings take precedence. Legacy data-directory and bootstrap-secret overrides are rejected. |
+| Iceberg catalog and namespace | New catalogs use `veriforge`. Existing catalogs keep their recorded identity and absolute file references. Unknown or mixed catalog identities block access for review. |
+| Snapshot properties | New writes use `veriforge.*`. Recovery reads both generations and rejects conflicting values. |
+| Graph, prompt and operation identifiers | Existing version strings and deterministic UUID domains remain stable so stored checkpoints and publication intents can be reconciled. |
+| Reserved input fields | Both old and new system prefixes are reserved. New quarantine exports use the VeriForge prefix. |
+| Historical evidence | Earlier reports, screenshots and Git history retain their original names and results. They describe the versions that produced them. |
 
-## Design references
-
-The workspace uses a light neutral canvas, blue selected navigation, system fonts and compact surfaces. The [Material 3](https://m3.material.io/) page required JavaScript in the reference review. [Google Workspace](https://workspace.google.com/) and the [chart gallery](https://developers.google.com/chart/interactive/docs/gallery) provided publicly accessible guidance. [Drive](https://drive.google.com/) redirected to sign-in, so no signed-in Drive interface was inspected. The [Analytics help index](https://support.google.com/analytics/) and [WCAG quick reference](https://www.w3.org/WAI/WCAG22/quickref/) were consulted. The [Material Symbols](https://fonts.google.com/icons) page returned no readable text. Existing Lucide icons are used. No Google assets or runtime font services are used.
+The migration does not relocate or overwrite an existing warehouse. Use the [backup and restore runbook](runbooks/backup-restore.md) for state transfer and review absolute Iceberg references. The canonical development startup requires a workspace ownership marker and refuses foreign or unmarked state. Compatibility behavior is covered by `tests/test_veriforge_migration.py`.

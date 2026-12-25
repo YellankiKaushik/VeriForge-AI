@@ -1,13 +1,13 @@
-"""Run each LakeGuard role against a local Ollama model and report actual provenance."""
+"""Run each VeriForge role against a local Ollama model and report actual provenance."""
 
 import argparse
 import asyncio
 import json
 from uuid import uuid4
 
-from lakeguard.agents.providers import OllamaStructuredProvider
-from lakeguard.agents.runtime import AgentCallError, AgentRuntime
-from lakeguard.agents.schemas import AgentContext
+from veriforge.agents.providers import OllamaStructuredProvider
+from veriforge.agents.runtime import AgentCallError, AgentRuntime
+from veriforge.agents.schemas import AgentContext
 
 
 async def check_model(model: str) -> int:

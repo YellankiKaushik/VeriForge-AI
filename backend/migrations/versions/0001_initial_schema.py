@@ -7,7 +7,7 @@ Revises:
 import sqlalchemy as sa
 from alembic import op
 
-from lakeguard.persistence.models import Base
+from veriforge.persistence.models import Base
 
 revision = "0001_initial"
 down_revision = None

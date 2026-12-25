@@ -13,19 +13,20 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
-from lakeguard.api.app import create_app
-from lakeguard.api.security import timestamp
-from lakeguard.config import Settings
-from lakeguard.ingestion.storage import store_raw_bytes
-from lakeguard.lakehouse.catalog import (
+from sqlalchemy import func, select
+from veriforge.api.app import create_app
+from veriforge.api.security import timestamp
+from veriforge.config import Settings
+from veriforge.ingestion.storage import store_raw_bytes
+from veriforge.lakehouse.catalog import (
     LocalSqlCatalogConfig,
     dispose_catalog,
     open_local_sql_catalog,
 )
-from lakeguard.lakehouse.publisher import table_identifier_for_dataset
-from lakeguard.persistence.db import make_engine, make_session_factory
-from lakeguard.persistence.migrations import upgrade_database
-from lakeguard.persistence.models import (
+from veriforge.lakehouse.publisher import table_identifier_for_dataset
+from veriforge.persistence.db import make_engine, make_session_factory
+from veriforge.persistence.migrations import upgrade_database
+from veriforge.persistence.models import (
     AuditEvent,
     Contract,
     Dataset,
@@ -36,7 +37,6 @@ from lakeguard.persistence.models import (
     RunEvent,
     Upload,
 )
-from sqlalchemy import func, select
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -48,12 +48,12 @@ import os
 import sqlite3
 import sys
 from pathlib import Path
-from lakeguard.config import Settings
-from lakeguard.jobs.worker import LakeGuardWorker
-from lakeguard.lakehouse.catalog import LocalSqlCatalogConfig
-from lakeguard.lakehouse.intents import SqlitePublicationIntentRepository
-from lakeguard.lakehouse.publisher import IcebergPublisher
-from lakeguard.persistence.db import make_engine, make_session_factory
+from veriforge.config import Settings
+from veriforge.jobs.worker import VeriForgeWorker
+from veriforge.lakehouse.catalog import LocalSqlCatalogConfig
+from veriforge.lakehouse.intents import SqlitePublicationIntentRepository
+from veriforge.lakehouse.publisher import IcebergPublisher
+from veriforge.persistence.db import make_engine, make_session_factory
 
 root = Path(sys.argv[1])
 settings = Settings(data_root=root)
@@ -75,7 +75,7 @@ class ExitBeforeLedgerCommit(SqlitePublicationIntentRepository):
 
 publisher = IcebergPublisher(config, ExitBeforeLedgerCommit(connection))
 
-worker = LakeGuardWorker(
+worker = VeriForgeWorker(
     settings, factory, worker_id="crash-test-first-process",
     publisher=publisher, slots=1,
 )
@@ -87,12 +87,12 @@ RECOVER_ON_STARTUP = r"""
 import sqlite3
 import sys
 from pathlib import Path
-from lakeguard.config import Settings
-from lakeguard.jobs.worker import LakeGuardWorker
-from lakeguard.lakehouse.catalog import LocalSqlCatalogConfig
-from lakeguard.lakehouse.intents import SqlitePublicationIntentRepository
-from lakeguard.lakehouse.publisher import IcebergPublisher
-from lakeguard.persistence.db import make_engine, make_session_factory
+from veriforge.config import Settings
+from veriforge.jobs.worker import VeriForgeWorker
+from veriforge.lakehouse.catalog import LocalSqlCatalogConfig
+from veriforge.lakehouse.intents import SqlitePublicationIntentRepository
+from veriforge.lakehouse.publisher import IcebergPublisher
+from veriforge.persistence.db import make_engine, make_session_factory
 
 root = Path(sys.argv[1])
 settings = Settings(data_root=root)
@@ -108,7 +108,7 @@ config = LocalSqlCatalogConfig(
     warehouse=root / "warehouse",
 )
 publisher = IcebergPublisher(config, SqlitePublicationIntentRepository(connection))
-worker = LakeGuardWorker(
+worker = VeriForgeWorker(
     settings, factory, worker_id="crash-test-restarted-process", publisher=publisher
 )
 with worker._lock:
@@ -254,7 +254,7 @@ def test_process_death_after_real_iceberg_commit_is_reconciled_on_restart(
         matching_before_restart = [
             item
             for item in snapshots_before_restart
-            if item.summary.get("lakeguard.operation_id") == operation_id
+            if item.summary.get("veriforge.operation_id") == operation_id
         ]
         assert len(matching_before_restart) == 1
         assert table.scan().to_arrow().num_rows == 8
@@ -308,7 +308,7 @@ def test_process_death_after_real_iceberg_commit_is_reconciled_on_restart(
         matching_after_restart = [
             item
             for item in snapshots_after_restart
-            if item.summary.get("lakeguard.operation_id") == operation_id
+            if item.summary.get("veriforge.operation_id") == operation_id
         ]
         assert len(snapshots_after_restart) == len(snapshots_before_restart) == 1
         assert len(matching_after_restart) == 1
@@ -472,9 +472,9 @@ def test_cancel_only_before_worker_claim(tmp_path: Path, claimed: bool) -> None:
     settings, engine, factory, _dataset_id, run_id = _seed_queued_run(tmp_path)
     secret = "synthetic-cancel-example-123456789"
     settings.bootstrap_secret_path.write_text(secret, encoding="utf-8")
-    from lakeguard.jobs.worker import LakeGuardWorker
+    from veriforge.jobs.worker import VeriForgeWorker
 
-    worker = LakeGuardWorker(settings, factory)
+    worker = VeriForgeWorker(settings, factory)
     if claimed:
         assert worker._claim_job() is not None
     with TestClient(create_app(settings)) as client:
@@ -509,16 +509,16 @@ def test_cancel_only_before_worker_claim(tmp_path: Path, claimed: bool) -> None:
 
 
 def test_expired_lease_requeues_after_worker_lock_is_acquired(tmp_path: Path) -> None:
-    from lakeguard.jobs.worker import LakeGuardWorker
+    from veriforge.jobs.worker import VeriForgeWorker
 
     settings, engine, factory, _dataset_id, run_id = _seed_queued_run(tmp_path)
-    worker = LakeGuardWorker(settings, factory, worker_id="first-worker")
+    worker = VeriForgeWorker(settings, factory, worker_id="first-worker")
     assert worker._claim_job() is not None
     with factory() as db:
         job = db.scalar(select(Job).where(Job.run_id == run_id))
         job.lease_until = "2000-01-01T00:00:00.000000Z"
         db.commit()
-    replacement = LakeGuardWorker(settings, factory, worker_id="replacement")
+    replacement = VeriForgeWorker(settings, factory, worker_id="replacement")
     with replacement._lock:
         replacement._recover_after_lock()
     with factory() as db:
@@ -534,7 +534,7 @@ def test_gold_failure_does_not_mark_run_complete_and_recovers(tmp_path: Path) ->
         "        os._exit(73)", "        return super().mark_committed(*args, **kwargs)"
     ).replace(
         "worker.run_once()",
-        "import lakeguard.jobs.worker as worker_module\n"
+        "import veriforge.jobs.worker as worker_module\n"
         "def fail_gold(*args, **kwargs):\n    raise RuntimeError('synthetic Gold failure')\n"
         "worker_module.publish_sales_gold = fail_gold\nworker.run_once()",
     )
@@ -570,10 +570,10 @@ def test_recovery_failures_are_logged_without_exception_contents(
     caplog: pytest.LogCaptureFixture,
     failure: str,
 ) -> None:
-    from lakeguard.jobs.worker import LakeGuardWorker
+    from veriforge.jobs.worker import VeriForgeWorker
 
     settings, engine, factory, _dataset_id, run_id = _seed_queued_run(tmp_path)
-    caplog.set_level(logging.WARNING, logger="lakeguard.worker")
+    caplog.set_level(logging.WARNING, logger="veriforge.worker")
     with factory() as db:
         run = db.get(Run, run_id)
         run.status = "PUBLISHING"
@@ -604,7 +604,7 @@ def test_recovery_failures_are_logged_without_exception_contents(
             candidate_hash="a" * 64, row_count=8, snapshot_id="123"
         )
     )
-    worker = LakeGuardWorker(settings, factory, publisher=publisher)
+    worker = VeriForgeWorker(settings, factory, publisher=publisher)
     monkeypatch.setattr(worker, "_publish_gold", fail)
     try:
         worker._recover_after_lock()

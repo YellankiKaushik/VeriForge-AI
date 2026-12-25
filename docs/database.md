@@ -16,4 +16,4 @@ The application uses an operational SQLite database at `var/operational.sqlite` 
 
 The SQL Iceberg catalog is stored at `var/catalog/catalog.sqlite`; table data and metadata use `var/warehouse/`. LangGraph checkpoints are stored separately at `var/checkpoints/agents.sqlite`. Raw uploads and generated artifacts live under `var/inbox-raw/` and `var/artifacts/`. Runtime heartbeat, lock and stop request files live under `var/runtime/`.
 
-All these paths are local runtime data and ignored by Git. Database table definitions and column types are in `backend/lakeguard/persistence/models.py`, with schema changes in `backend/migrations/versions/`. Follow the [verified backup and restore runbook](runbooks/backup-restore.md) with writers stopped.
+All these paths are local runtime data and ignored by Git. Database table definitions and column types are in `backend/veriforge/persistence/models.py`, with schema changes in `backend/migrations/versions/`. Follow the [verified backup and restore runbook](runbooks/backup-restore.md) with writers stopped.

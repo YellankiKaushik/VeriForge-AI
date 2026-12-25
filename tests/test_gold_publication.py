@@ -5,15 +5,15 @@ import sqlite3
 from decimal import Decimal
 from pathlib import Path
 
-from lakeguard.demo import run_demo
-from lakeguard.domain.contracts import DatasetContract
-from lakeguard.lakehouse.catalog import LocalSqlCatalogConfig
-from lakeguard.lakehouse.gold import publish_sales_gold, sales_gold_contract
-from lakeguard.lakehouse.intents import SqlitePublicationIntentRepository
-from lakeguard.lakehouse.publisher import IcebergPublisher, table_identifier_for_dataset
-from lakeguard.persistence.db import make_engine, make_session_factory
-from lakeguard.persistence.models import GoldPublication, Run
 from sqlalchemy import select
+from veriforge.demo import run_demo
+from veriforge.domain.contracts import DatasetContract
+from veriforge.lakehouse.catalog import LocalSqlCatalogConfig, catalog_name_for_root
+from veriforge.lakehouse.gold import publish_sales_gold, sales_gold_contract
+from veriforge.lakehouse.intents import SqlitePublicationIntentRepository
+from veriforge.lakehouse.publisher import IcebergPublisher, table_identifier_for_dataset
+from veriforge.persistence.db import make_engine, make_session_factory
+from veriforge.persistence.models import GoldPublication, Run
 
 
 def test_physical_gold_tracks_verified_silver_versions_and_replays(
@@ -36,11 +36,15 @@ def test_physical_gold_tracks_verified_silver_versions_and_replays(
         connection.row_factory = sqlite3.Row
         publisher = IcebergPublisher(
             LocalSqlCatalogConfig(
-                "lakeguard", root / "catalog/catalog.sqlite", root / "warehouse"
+                catalog_name_for_root(root),
+                root / "catalog/catalog.sqlite",
+                root / "warehouse",
             ),
             SqlitePublicationIntentRepository(connection),
         )
-        gold_table = table_identifier_for_dataset(dataset_id, "lakeguard", "gold")
+        gold_table = table_identifier_for_dataset(
+            dataset_id, publisher.namespace, "gold"
+        )
         history = publisher.snapshot_history(gold_table)
         final_snapshots = [item for item in history if item["row_count"] == 1]
         assert len(final_snapshots) == 2

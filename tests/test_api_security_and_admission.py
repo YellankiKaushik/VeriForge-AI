@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from lakeguard.api.app import create_app
-from lakeguard.config import Settings
-from lakeguard.persistence.migrations import upgrade_database
-from lakeguard.persistence.models import AuditEvent, Contract, Dataset, Job, Run, Upload
 from sqlalchemy import select
+from veriforge.api.app import create_app
+from veriforge.config import Settings
+from veriforge.persistence.migrations import upgrade_database
+from veriforge.persistence.models import AuditEvent, Contract, Dataset, Job, Run, Upload
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ALLOWED_ORIGIN = "http://127.0.0.1:3000"
@@ -36,15 +36,15 @@ def login(client: TestClient, origin: str = ALLOWED_ORIGIN) -> str:
     )
     assert response.status_code == 204
     assert response.cookies
-    assert response.headers["x-lakeguard-csrf"]
+    assert response.headers["x-veriforge-csrf"]
     cookie = next(iter(response.cookies.jar))
     assert cookie.has_nonstandard_attr("HttpOnly")
     assert cookie.get_nonstandard_attr("SameSite") == "strict"
-    return response.headers["x-lakeguard-csrf"]
+    return response.headers["x-veriforge-csrf"]
 
 
 def auth_headers(csrf: str, *, key: str | None = None) -> dict[str, str]:
-    headers = {"Origin": ALLOWED_ORIGIN, "X-LakeGuard-CSRF": csrf}
+    headers = {"Origin": ALLOWED_ORIGIN, "X-VeriForge-CSRF": csrf}
     if key:
         headers["Idempotency-Key"] = key
     return headers
@@ -281,7 +281,7 @@ def test_csrf_logout_revokes_session(client: TestClient) -> None:
     denied = client.post("/api/v1/logout", headers={"Origin": ALLOWED_ORIGIN})
     assert denied.status_code == 403
     accepted = client.post(
-        "/api/v1/logout", headers={"Origin": ALLOWED_ORIGIN, "X-LakeGuard-CSRF": csrf}
+        "/api/v1/logout", headers={"Origin": ALLOWED_ORIGIN, "X-VeriForge-CSRF": csrf}
     )
     assert accepted.status_code == 204
     assert client.get("/api/v1/datasets").status_code == 401

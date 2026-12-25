@@ -18,19 +18,19 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01. What is it? | FastAPI app factory and routes in [api/app.py](backend/lakeguard/api/app.py). |
+| 01. What is it? | FastAPI app factory and routes in [api/app.py](backend/veriforge/api/app.py). |
 | 02. Why does it exist? | Admit local operator commands and expose persisted run, quality, approval, audit, and Iceberg results. |
 | 03. Who owns it? | Integration owner; a named individual maintainer is TBD because repository metadata names only the role. |
 | 04. What is its responsibility? | Session, dataset, upload, schedule, run, approval, report, audit, snapshot, compare, and export HTTP routes. |
 | 05. What is explicitly outside its responsibility? | Quality processing, agent inference, approval execution, and Iceberg writes run in the worker path, not in the request handler. |
-| 06. What are its inputs? | Typed request models in [api/schemas.py](backend/lakeguard/api/schemas.py); `docs/api.md` lists routes. Complete per-endpoint field/error matrix is TBD — integration owner. |
+| 06. What are its inputs? | Typed request models in [api/schemas.py](backend/veriforge/api/schemas.py); `docs/api.md` lists routes. Complete per-endpoint field/error matrix is TBD — integration owner. |
 | 07. What are its outputs? | Pydantic responses and persisted HTTP errors; full endpoint-by-endpoint response/error inventory is TBD — integration owner. |
 | 08. What systems depend on it? | Next.js UI and local operator clients; the worker consumes durable commands from SQLite. |
 | 09. What does it depend on? | FastAPI, Pydantic, SQLAlchemy, SQLite, local filesystem, and lakehouse query services; exact pins are in [pyproject.toml](backend/pyproject.toml) and [uv.lock](backend/uv.lock). |
 | 10. What data does it own? | It writes sessions, idempotency keys, datasets/contracts, uploads, runs/jobs, approvals, schedules and audit rows in operational SQLite; complete column mapping is TBD — persistence owner. |
-| 11. What interfaces does it expose? | Implemented route list in [docs/api.md](docs/api.md); typed schemas in `backend/lakeguard/api/schemas.py`. Route-specific OpenAPI field/error review remains TBD — API owner. |
+| 11. What interfaces does it expose? | Implemented route list in [docs/api.md](docs/api.md); typed schemas in `backend/veriforge/api/schemas.py`. Route-specific OpenAPI field/error review remains TBD — API owner. |
 | 12. How does it behave at runtime? | Validates requests, enforces session/CSRF on mutations, applies idempotency, persists commands, and returns run state; worker performs long work. |
-| 13. How is it configured? | [Settings](backend/lakeguard/config.py): data root `var`, loopback `127.0.0.1:8000`, 25 MiB upload default, `rules` provider, 30 s agent timeout. Other environment combinations are not all exercised. |
+| 13. How is it configured? | [Settings](backend/veriforge/config.py): data root `var`, loopback `127.0.0.1:8000`, 25 MiB upload default, `rules` provider, 30 s agent timeout. Other environment combinations are not all exercised. |
 | 14. How is it secured? | Loopback-only bind validation, bootstrap-secret login, hashed session/CSRF tokens, origin and CSRF checks, constant-time secret/hash comparisons, request limits and rate limits are implemented in `config.py`, `api/security.py`, and `api/app.py`. No scan is claimed. |
 | 15. What permissions does it require? | Process access to configured operational SQLite and local data paths; OS account ACLs and least-privilege deployment profile are TBD — operations owner. |
 | 16. How is sensitive data handled? | Upload bytes remain local; audit payloads are purpose-built. Full field-by-field log, error and response redaction review is TBD — security owner. |
@@ -60,7 +60,7 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01. What is it? | CSV/flat-JSON parser and content-addressed local raw storage in [ingestion/parser.py](backend/lakeguard/ingestion/parser.py) and [storage.py](backend/lakeguard/ingestion/storage.py). |
+| 01. What is it? | CSV/flat-JSON parser and content-addressed local raw storage in [ingestion/parser.py](backend/veriforge/ingestion/parser.py) and [storage.py](backend/veriforge/ingestion/storage.py). |
 | 02. Why does it exist? | Preserve accepted source bytes and parse bounded, typed input for deterministic processing. |
 | 03. Who owns it? | Integration owner; named individual maintainer is TBD in repository metadata. |
 | 04. What is its responsibility? | Validate source format/shape, hash, persist immutable bytes, and associate upload metadata with a dataset. |
@@ -72,7 +72,7 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 | 10. What data does it own? | Per-dataset `inbox-raw/<dataset UUID>/raw/<sha256>.<format>` bytes plus upload metadata in SQLite. Retention/garbage collection is not implemented. |
 | 11. What interfaces does it expose? | `parse_csv`, `parse_json`, `parse_source`, `store_raw_bytes`, `write_artifact`; HTTP upload contract is in `docs/api.md`. |
 | 12. How does it behave at runtime? | UTF-8 strict parse; rejects nested JSON, duplicate fields, ragged rows, schema drift and non-finite JSON; writes via same-directory temporary file and rename. |
-| 13. How is it configured? | `LAKEGUARD_MAX_UPLOAD_BYTES` defaults to 25 MiB; parser bounds default to 100,000 rows and 200 columns. |
+| 13. How is it configured? | `VERIFORGE_MAX_UPLOAD_BYTES` defaults to 25 MiB; parser bounds default to 100,000 rows and 200 columns. |
 | 14. How is it secured? | Generated hash names, relative paths, symlink checks, no client path use, file-size limits and raw hash verification are implemented; no security scan is claimed. |
 | 15. What permissions does it require? | Read uploaded stream/folder and write configured data root; OS ACL review and service identity are TBD — operations owner. |
 | 16. How is sensitive data handled? | Source bytes are stored locally and are not intended for model context; retention, encryption-at-rest and full log review are TBD — security/data owner. |
@@ -89,7 +89,7 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 | 27. What is its maximum tested capacity? | Upload tests accept exactly 25 MiB and reject one byte over; parser tests accept 100,000 rows/200 columns and reject the next row/column. Sustained throughput is unmeasured. |
 | 28. How does it scale? | Local filesystem and single-host worker; no distributed object store or multi-host ingestion. |
 | 29. How is it tested? | [quality/ingestion tests](tests/test_quality_pipeline.py), [API upload tests](tests/test_api_security_and_admission.py), and [folder tests](tests/test_scheduling_intake.py). |
-| 30. How is it deployed? | Runs in local API/worker processes via `scripts/start-dev.ps1`; optional folder paths use `LAKEGUARD_WATCHED_FOLDERS`. |
+| 30. How is it deployed? | Runs in local API/worker processes via `scripts/start-dev.ps1`; optional folder paths use `VERIFORGE_WATCHED_FOLDERS`. |
 | 31. How is it rolled back? | No automatic raw-file deletion/rollback; an operator stop procedure exists, but data rollback/retention is TBD. |
 | 32. How is its data recovered? | Raw source bytes and their stored paths are included in the tested consistent backup/restore; orphan cleanup remains unimplemented. |
 | 33. What operational runbook covers it? | [local-development.md](docs/runbooks/local-development.md) documents uploads/folders; no ingestion incident/retention runbook exists. |
@@ -102,13 +102,13 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01. What is it? | Deterministic contract parser, profile and row disposition engine in [quality/engine.py](backend/lakeguard/quality/engine.py). |
+| 01. What is it? | Deterministic contract parser, profile and row disposition engine in [quality/engine.py](backend/veriforge/quality/engine.py). |
 | 02. Why does it exist? | Produce reproducible typed candidates and explicit duplicate, candidate and review dispositions before approval/publication. |
 | 03. Who owns it? | Data engineering/integration owner; named individual maintainer is TBD. |
 | 04. What is its responsibility? | Apply immutable contract field types/rules, detect missing/invalid values, profile counts, remove exact duplicates and report row disposition. |
 | 05. What is explicitly outside its responsibility? | It does not infer policy with a model, approve quarantine or publish tables. |
-| 06. What are its inputs? | Parsed source bytes/rows and typed `DatasetContract`; contract schema in [domain/contracts.py](backend/lakeguard/domain/contracts.py). |
-| 07. What are its outputs? | `ExecutionReport`, typed candidate rows and row-level dispositions; export helpers are in [quality/export.py](backend/lakeguard/quality/export.py). |
+| 06. What are its inputs? | Parsed source bytes/rows and typed `DatasetContract`; contract schema in [domain/contracts.py](backend/veriforge/domain/contracts.py). |
+| 07. What are its outputs? | `ExecutionReport`, typed candidate rows and row-level dispositions; export helpers are in [quality/export.py](backend/veriforge/quality/export.py). |
 | 08. What systems depend on it? | Worker, AI context builder, governance simulation, independent verification and Lakehouse publication. |
 | 09. What does it depend on? | Python, Pydantic contracts, parser and PyArrow conversion; DuckDB is used by independent verification. |
 | 10. What data does it own? | Per-run report/counts and generated candidate/quarantine artifacts; report fields are in `domain/contracts.py`; DB/report column inventory remains open. |
@@ -144,7 +144,7 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01. What is it? | Durable SQLite scheduler, folder intake and worker in [jobs/](backend/lakeguard/jobs/) and [worker.py](backend/lakeguard/jobs/worker.py). |
+| 01. What is it? | Durable SQLite scheduler, folder intake and worker in [jobs/](backend/veriforge/jobs/) and [worker.py](backend/veriforge/jobs/worker.py). |
 | 02. Why does it exist? | Execute persisted pipeline jobs without keeping data work in API requests. |
 | 03. Who owns it? | Integration/operations owner; named individual maintainer is TBD. |
 | 04. What is its responsibility? | Admit jobs, process runs, hold worker lock, schedule/folder poll, heartbeat, resume approval, verify and publish candidates. |
@@ -153,10 +153,10 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 | 07. What are its outputs? | Durable run/job state, ordered run events, audit events, artifacts and publication records. |
 | 08. What systems depend on it? | API readiness and admission, AI/DQ/GOV/EXEC/LAKE services, UI status views. |
 | 09. What does it depend on? | Operational SQLite, local filesystem, LangGraph checkpoint DB, local provider and PyIceberg catalog. |
-| 10. What data does it own? | Job state/attempts/lease/heartbeat, schedules, run outcomes and events; fields are in [persistence/models.py](backend/lakeguard/persistence/models.py). |
-| 11. What interfaces does it expose? | `LakeGuardWorker.run_once/run_forever`, `ScheduleService`, `FolderIntakeService`; command starts via `backend/lakeguard/worker.py`. |
+| 10. What data does it own? | Job state/attempts/lease/heartbeat, schedules, run outcomes and events; fields are in [persistence/models.py](backend/veriforge/persistence/models.py). |
+| 11. What interfaces does it expose? | `LakeGuardWorker.run_once/run_forever`, `ScheduleService`, `FolderIntakeService`; command starts via `backend/veriforge/worker.py`. |
 | 12. How does it behave at runtime? | Claims due jobs in SQLite transaction, runs two slots by default, heartbeats leases, ticks schedule/folders every 10 s and recovers stuck jobs after acquiring process lock. |
-| 13. How is it configured? | `LAKEGUARD_DATA_DIR`, provider/model/timeout, watched-folder JSON, API settings; interval range 60–31,536,000 s. |
+| 13. How is it configured? | `VERIFORGE_DATA_DIR`, provider/model/timeout, watched-folder JSON, API settings; interval range 60–31,536,000 s. |
 | 14. How is it secured? | One process lock, generated storage paths, UUID dataset bindings, upload caps and no arbitrary model side effects; no security scan is claimed. |
 | 15. What permissions does it require? | Read/write operational DB, raw/artifact/checkpoint/catalog/warehouse/runtime paths; OS ACL/service account review is TBD — operations. |
 | 16. How is sensitive data handled? | Worker events use structured IDs/counts; agent context is constrained. Full log and artifact review remains TBD — security owner. |
@@ -186,7 +186,7 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01. What is it? | Typed provider adapter/runtime and LangGraph roles in [agents/](backend/lakeguard/agents/) and [orchestration/](backend/lakeguard/orchestration/). |
+| 01. What is it? | Typed provider adapter/runtime and LangGraph roles in [agents/](backend/veriforge/agents/) and [orchestration/](backend/veriforge/orchestration/). |
 | 02. Why does it exist? | Explain deterministic evidence and propose bounded typed repairs while leaving authority with policy and humans. |
 | 03. Who owns it? | AI/integration owner; named individual maintainer is TBD. |
 | 04. What is its responsibility? | Investigator, remediator and reporter structured outputs plus execution provenance. |
@@ -198,7 +198,7 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 | 10. What data does it own? | Persisted per-role execution metadata/provenance and graph continuation state; operational run report is authoritative. |
 | 11. What interfaces does it expose? | `AgentRuntime.invoke`, `build_agent_workflow`, provider protocol, and typed role schemas in `agents/schemas.py`. |
 | 12. How does it behave at runtime? | Deterministic supervisor routes from profiler issue IDs; validates references, allowlists and structured outputs; rules default makes no model call. |
-| 13. How is it configured? | Provider `rules` by default; optional `ollama` or `local-api`, model/URL and timeout from [config.py](backend/lakeguard/config.py). |
+| 13. How is it configured? | Provider `rules` by default; optional `ollama` or `local-api`, model/URL and timeout from [config.py](backend/veriforge/config.py). |
 | 14. How is it secured? | Loopback-only provider URLs, <=16 KiB context/output, constrained schemas and reference bounds; ADR-005/009/012. No scan is claimed. |
 | 15. What permissions does it require? | No data-store write credentials; local provider network access only when configured. OS/network policy is not separately audited. |
 | 16. How is sensitive data handled? | Context is built from rule IDs/aggregates/contract fields and excludes raw rows; complete prompt/log review remains TBD — security owner. |
@@ -228,19 +228,19 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01. What is it? | Persistent proposal, decision and resume path implemented in [api/app.py](backend/lakeguard/api/app.py), [jobs/worker.py](backend/lakeguard/jobs/worker.py), and SQLite models. |
+| 01. What is it? | Persistent proposal, decision and resume path implemented in [api/app.py](backend/veriforge/api/app.py), [jobs/worker.py](backend/veriforge/jobs/worker.py), and SQLite models. |
 | 02. Why does it exist? | Require an operator decision for unresolved row dispositions before quarantine and publication. |
 | 03. Who owns it? | Integration/governance owner; named individual maintainer is TBD. |
 | 04. What is its responsibility? | Persist proposals, simulate impact, validate approve/reject/edit, bind revisions to hashes, expire proposals and queue approved resume. |
 | 05. What is explicitly outside its responsibility? | Model output cannot authorize execution; no arbitrary mutation or direct publication is available to agents. |
-| 06. What are its inputs? | Proposal ID/revision/hash, decision, reason and optional typed operations; fields in [api/schemas.py](backend/lakeguard/api/schemas.py). |
+| 06. What are its inputs? | Proposal ID/revision/hash, decision, reason and optional typed operations; fields in [api/schemas.py](backend/veriforge/api/schemas.py). |
 | 07. What are its outputs? | Approval status, audit/run events and durable resume job/intent; API returns approval ID/status. |
 | 08. What systems depend on it? | Worker resume, independent verification, publication and approval inbox UI. |
 | 09. What does it depend on? | Operational SQLite, typed policy checks, LangGraph SQLite checkpoint and worker queue. |
 | 10. What data does it own? | `proposals`, `approvals`, `resume_intents`, plus run/job and audit/event references; full column matrix remains TBD — persistence owner. |
 | 11. What interfaces does it expose? | `GET /api/v1/approvals`, `POST /api/v1/approvals/{approval_id}/decision`; full status/error field inventory is TBD — API owner. |
 | 12. How does it behave at runtime? | Uses `BEGIN IMMEDIATE`; rejects stale revision/hash/binding, expired or already-decided proposal; edit creates a new pending revision; approve queues resume; reject terminates run. |
-| 13. How is it configured? | Proposal expiration is 24 h in worker; session/DB/provider settings in [config.py](backend/lakeguard/config.py). No configurable approval policy file exists. |
+| 13. How is it configured? | Proposal expiration is 24 h in worker; session/DB/provider settings in [config.py](backend/veriforge/config.py). No configurable approval policy file exists. |
 | 14. How is it secured? | Authenticated CSRF-checked session, idempotency, strict typed operations, row/rule/ordinal matching, one disposition per row and stale candidate/base binding. No scan is claimed. |
 | 15. What permissions does it require? | Operator decision through local API; worker needs DB/checkpoint/catalog access. Role separation beyond one local operator is not implemented. |
 | 16. How is sensitive data handled? | Proposal stores hashes, typed operations and simulation; raw content is not in the interrupt payload. Full report/UI redaction review is TBD — security owner. |
@@ -270,7 +270,7 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01. What is it? | Deterministic pre-publication verifier in [quality/verification.py](backend/lakeguard/quality/verification.py). |
+| 01. What is it? | Deterministic pre-publication verifier in [quality/verification.py](backend/veriforge/quality/verification.py). |
 | 02. Why does it exist? | Independently reconcile source-row dispositions and candidate counts/hash before Lakehouse publication. |
 | 03. Who owns it? | Data/integration owner; named individual maintainer is TBD. |
 | 04. What is its responsibility? | Reparse immutable source, validate ordinal coverage/duplicate links, count typed candidate rows in DuckDB and recompute canonical hash. |
@@ -312,7 +312,7 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01. What is it? | Real PyIceberg publisher/catalog in [lakehouse/](backend/lakeguard/lakehouse/). |
+| 01. What is it? | Real PyIceberg publisher/catalog in [lakehouse/](backend/veriforge/lakehouse/). |
 | 02. Why does it exist? | Persist verified dataset versions with real snapshots and reconcile ambiguous writes. |
 | 03. Who owns it? | Integration owner owns interface and database wiring; named individual maintainer is TBD. |
 | 04. What is its responsibility? | Map contract schema, persist intent, overwrite a real Iceberg table, reload catalog, verify snapshot sequence/hash/count and expose history. |
@@ -408,7 +408,7 @@ Shared evidence: [API catalogue](docs/api.md), [database layout](docs/database.m
 | 10. What data does it own? | Event sequence/type/payload/time, audit actor/action/resource/correlation/result/payload/time and heartbeat status. Exact payload schema inventory remains TBD — observability owner. |
 | 11. What interfaces does it expose? | `GET /api/v1/runs/{id}/events`, `/report`, `/api/v1/audit`, `/health/ready`; response models in API schemas. |
 | 12. How does it behave at runtime? | Appends lifecycle/audit records; worker rewrites heartbeat about every 10 s; readiness considers heartbeat stale after 30 s. |
-| 13. How is it configured? | Data root and heartbeat paths derive from `LAKEGUARD_DATA_DIR`; no log retention/metric exporter configuration. |
+| 13. How is it configured? | Data root and heartbeat paths derive from `VERIFORGE_DATA_DIR`; no log retention/metric exporter configuration. |
 | 14. How is it secured? | API reads require operator session; provider exceptions are reduced to safe codes/types. Full payload-by-payload redaction review is TBD — security owner. |
 | 15. What permissions does it require? | API/worker access to operational DB and runtime file; no separate service identity or ACL profile is documented. |
 | 16. How is sensitive data handled? | Agent context is bounded/redacted and many event payloads store IDs/counts; comprehensive audit/report/log content review is incomplete. |

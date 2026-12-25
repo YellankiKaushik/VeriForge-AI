@@ -4,7 +4,7 @@ import path from "node:path";
 
 test("workspace shows loading, empty and recoverable error states", async ({ page }) => {
   test.setTimeout(180_000);
-  const root = process.env.LAKEGUARD_E2E_ROOT;
+  const root = process.env.VERIFORGE_E2E_ROOT;
   if (!root) throw new Error("Run through npm run test:e2e.");
   await page.goto("/login");
   await page.getByLabel("Bootstrap secret").fill(fs.readFileSync(path.join(root, "bootstrap.secret"), "utf8"));

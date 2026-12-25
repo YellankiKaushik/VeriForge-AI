@@ -7,7 +7,7 @@ if (-not (Test-Path -LiteralPath $PidFile)) {
 }
 
 $Services = Get-Content -LiteralPath $PidFile -Raw | ConvertFrom-Json
-function ConvertTo-LakeGuardUtcTime($Value) {
+function ConvertTo-VeriForgeUtcTime($Value) {
     if ($Value -is [datetime]) { return $Value.ToUniversalTime() }
     return [datetime]::Parse([string]$Value, [Globalization.CultureInfo]::InvariantCulture,
         [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
@@ -16,7 +16,7 @@ $WorkerService = $Services | Where-Object { $_.name -eq 'worker' } | Select-Obje
 if ($WorkerService) {
     $WorkerProcess = Get-Process -Id ([int]$WorkerService.pid) -ErrorAction SilentlyContinue
     if ($WorkerProcess -and $WorkerProcess.ProcessName -eq 'python' -and
-        $WorkerProcess.StartTime.ToUniversalTime() -eq (ConvertTo-LakeGuardUtcTime $WorkerService.started)) {
+        $WorkerProcess.StartTime.ToUniversalTime() -eq (ConvertTo-VeriForgeUtcTime $WorkerService.started)) {
         $StopRequest = Join-Path $Root 'var\runtime\worker-stop.request'
         Set-Content -LiteralPath $StopRequest -Value 'stop' -Encoding utf8
         if (-not $WorkerProcess.WaitForExit(180000)) {
@@ -30,7 +30,7 @@ foreach ($Service in $Services) {
     try {
         $Process = Get-Process -Id ([int]$Service.pid) -ErrorAction Stop
         $CurrentStart = $Process.StartTime.ToUniversalTime()
-        $RecordedStart = ConvertTo-LakeGuardUtcTime $Service.started
+        $RecordedStart = ConvertTo-VeriForgeUtcTime $Service.started
         if ($CurrentStart -eq $RecordedStart -and $Process.ProcessName -in @('python', 'node')) {
             Stop-Process -Id $Process.Id -ErrorAction Stop
             Write-Output "Stopped VeriForge AI $($Service.name) process $($Service.pid)."

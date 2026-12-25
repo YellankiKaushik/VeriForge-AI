@@ -4,13 +4,13 @@ import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from lakeguard.api.app import create_app
-from lakeguard.config import Settings
-from lakeguard.jobs.locking import WorkerLock
-from lakeguard.jobs.worker import LakeGuardWorker
-from lakeguard.persistence.migrations import upgrade_database
-from lakeguard.persistence.models import Job, Proposal, Run
 from sqlalchemy import select
+from veriforge.api.app import create_app
+from veriforge.config import Settings
+from veriforge.jobs.locking import WorkerLock
+from veriforge.jobs.worker import VeriForgeWorker
+from veriforge.persistence.migrations import upgrade_database
+from veriforge.persistence.models import Job, Proposal, Run
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ORIGIN = "http://127.0.0.1:3000"
@@ -31,7 +31,7 @@ def _logged_in_client(tmp_path: Path) -> tuple[TestClient, Settings, str]:
         json={"bootstrap_secret": "synthetic-worker-test-bootstrap-secret"},
     )
     assert response.status_code == 204
-    return client, settings, response.headers["x-lakeguard-csrf"]
+    return client, settings, response.headers["x-veriforge-csrf"]
 
 
 def test_worker_processes_sales_fixture_to_durable_approval(tmp_path: Path) -> None:
@@ -39,7 +39,7 @@ def test_worker_processes_sales_fixture_to_durable_approval(tmp_path: Path) -> N
     try:
         headers = {
             "Origin": ORIGIN,
-            "X-LakeGuard-CSRF": csrf,
+            "X-VeriForge-CSRF": csrf,
             "Idempotency-Key": "dataset-1",
         }
         dataset_response = client.post(
@@ -74,7 +74,7 @@ def test_worker_processes_sales_fixture_to_durable_approval(tmp_path: Path) -> N
         assert run_response.status_code == 202
         run_id = run_response.json()["run_id"]
 
-        worker = LakeGuardWorker(
+        worker = VeriForgeWorker(
             settings, client.app.state.session_factory, worker_id="test-worker"
         )
         assert worker.run_once() is True

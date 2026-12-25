@@ -11,26 +11,27 @@ from pathlib import Path
 
 import pyarrow as pa
 import pytest
-from lakeguard.api.security import timestamp
-from lakeguard.domain.contracts import DatasetContract
-from lakeguard.ingestion.storage import store_raw_bytes
-from lakeguard.lakehouse.catalog import (
+from sqlalchemy import func, select
+from veriforge.api.security import timestamp
+from veriforge.domain.contracts import DatasetContract
+from veriforge.ingestion.storage import store_raw_bytes
+from veriforge.lakehouse.catalog import (
     LocalSqlCatalogConfig,
     dispose_catalog,
     open_local_sql_catalog,
 )
-from lakeguard.lakehouse.intents import SqlitePublicationIntentRepository
-from lakeguard.lakehouse.publisher import (
+from veriforge.lakehouse.intents import SqlitePublicationIntentRepository
+from veriforge.lakehouse.publisher import (
     IcebergPublisher,
     iceberg_schema_from_contract,
     table_identifier_for_dataset,
 )
-from lakeguard.orchestration.checkpoint import SqliteGraphCheckpoint
-from lakeguard.orchestration.graph import GRAPH_VERSION, build_approval_wait_graph
-from lakeguard.persistence.backup import BackupError, create_backup, restore_backup
-from lakeguard.persistence.db import make_engine, make_session_factory
-from lakeguard.persistence.migrations import upgrade_database
-from lakeguard.persistence.models import (
+from veriforge.orchestration.checkpoint import SqliteGraphCheckpoint
+from veriforge.orchestration.graph import GRAPH_VERSION, build_approval_wait_graph
+from veriforge.persistence.backup import BackupError, create_backup, restore_backup
+from veriforge.persistence.db import make_engine, make_session_factory
+from veriforge.persistence.migrations import upgrade_database
+from veriforge.persistence.models import (
     AuditEvent,
     Contract,
     Dataset,
@@ -38,7 +39,6 @@ from lakeguard.persistence.models import (
     Run,
     Upload,
 )
-from sqlalchemy import func, select
 
 NOW = datetime(2026, 12, 24, 18, 0, tzinfo=UTC)
 

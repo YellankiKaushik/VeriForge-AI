@@ -1,115 +1,61 @@
-# Manual release handover
+# Manual VeriForge AI walkthrough
 
-## Open the verified workspace
+## Open and start
 
-From the original project folder in PowerShell, run
-
-```powershell
-Resolve-Path .\.tooling\veriforge-handover
-Set-Location .\.tooling\veriforge-handover
-git status --short --branch
-git rev-parse HEAD
-git remote -v
-```
-
-Use the resolved **veriforge-handover** folder as the project root in both editors. This is the SHA-256 Git worktree prepared for the target repository. The outer project and the older release worktree remain available for local history. The handover branch is the one intended for review and a future approved push.
-
-In Codex Desktop, open a local project and select that folder. In Google Antigravity, open a local workspace or project for the same folder and use the integrated terminal in the editor. The [Google setup guide](https://codelabs.developers.google.com/getting-started-google-antigravity) describes opening the IDE and local projects. The [Codex projects guide](https://developers.openai.com/docs/projects) describes local project folders. Choose local editing when offered a worktree option so both editors see the same files. Keep normal permission prompts enabled. Avoid editing the same file in both editors at once.
-
-The application uses ordinary PowerShell commands and does not depend on either editor's agent service. Local terminal execution was verified. The Antigravity desktop application itself was not launched or signed in during this handover.
-
-## Install and start
-
-Use Windows PowerShell with Python 3.11 installed in a location recognized by `scripts/setup.ps1`, Node.js 20.9 or newer with npm, and Git supporting SHA-256 repositories. The setup script downloads locked dependencies into the project. No Docker or model service is required. Run from the handover folder
+Open the standalone `VeriForge-AI` folder as a local project in Codex Desktop or Google Antigravity. Use the same folder and a PowerShell terminal in either editor. Antigravity's desktop interface has not been independently verified. Install Python 3.11, Node.js 20.9 or newer with npm, and Git with SHA-256 support.
 
 ```powershell
 .\scripts\setup.ps1
 .\scripts\start-dev.ps1
-Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/health/live
 ```
 
-Open http://127.0.0.1:3000. The API reference is at http://127.0.0.1:8000/docs. Both services bind to loopback. Run only one copy at a time. If a port is already occupied, identify its owner before stopping anything. If execution is blocked by organizational policy, use the approved local support process.
+The startup output identifies the workspace and runtime directory. Open http://127.0.0.1:3000. The API is at http://127.0.0.1:8000/docs. Fresh state is empty until you choose to load data. Startup refuses foreign or unmarked state. Stop services with `.\scripts\stop-dev.ps1`.
 
-## Sign in
+## Sign in privately
 
-After startup, read `var\bootstrap.secret` locally in a private terminal
+In a private terminal, run the following and keep the value out of screenshots, chat and source control.
 
 ```powershell
 Get-Content -Raw .\var\bootstrap.secret
 ```
 
-Open **Operator sign in**, enter the secret in **Bootstrap secret**, and select **Open operator session**. Keep the value out of chat, source control and screenshots. If the page is fully reloaded, sign in again to enable mutations because the CSRF token is held in memory. Sign out using the workspace header when finished.
+Open **Operator sign in**, enter the value in **Bootstrap secret**, and select **Open operator session**. Sign in again after a full page reload to enable mutations.
 
-## Walk through the workspace
+## Guided synthetic workflow
 
-1. **Overview** shows real registered datasets, active and completed runs, recent activity and pending decisions. Use **Manage data sources** to open the catalog.
-2. **Data sources** contains the registration form. Enter `Synthetic sales` as the dataset name. Copy the contents of `tests\fixtures\sales_contract.json` into **Contract JSON** and select **Register dataset**. Open the new dataset.
-3. **Dataset detail** shows the contract, recurring ingestion and verified snapshots. Choose `tests\fixtures\sales_v1.csv` in the file picker and select **Upload and queue run**. The worker processes it in the background.
-4. **Pipeline runs** shows status and dataset. Filter loaded runs by status and open the run ID for counts, event timeline and the execution report. A queued run can be cancelled before a worker claims it.
-5. **Approval inbox** shows the pending proposal revision and dry-run impact. Enter a decision reason. Approve to resume, reject to stop the proposed change, or expand **Edit typed operations** and submit a new revision for review. Edits require a new approval. Do not approve unfamiliar operations.
-6. **Data quality** lets you choose a run and inspect counts, missing values, violations and verification. After publication, use **Preview rows** or **Export CSV**. Treat exported spreadsheet cells as untrusted data.
-7. **Agent operations** shows investigator, remediator and reporter records, including provider provenance and fallback outcomes. Rules mode performs no model inference. A configured model is not proof of successful inference.
-8. **Lakehouse** shows committed Silver snapshot IDs and physical sales Gold snapshots with Silver lineage. Select the sales dataset and compare two versions after publishing the second one. Review the row counts and totals.
-9. Return to the dataset and upload `tests\fixtures\sales_v2.csv`. This clean version should publish without the missing-customer review. Sales v1 starts with 10 rows, 2 duplicates and 1 missing row. After approval, 7 rows total 280.00. Sales v2 has 8 rows totaling 370.00.
-10. **Audit events** shows recorded actions and correlation IDs. Expand event details where available. **Settings & health** shows local readiness, worker state and configured provider. Readiness does not make a model call.
-11. For recurring processing, open the dataset, enable **Enable schedule**, enter an interval of at least 60 seconds and select **Save schedule**. Disable it the same way when finished. For watched folders, configure `LAKEGUARD_WATCHED_FOLDERS` before startup as a JSON object mapping a dataset ID to an absolute local folder. See the [local runbook](local-development.md).
-12. To try another dataset, register a new name with `tests\fixtures\customers_contract.json` and upload `tests\fixtures\customers.csv`. Gold sales aggregation applies to the supported sales contract shape. Other contracts can publish Silver.
-
-## Optional local model
-
-The default rules provider is sufficient for the walkthrough. If you already have a trusted local Ollama installation and model, stop VeriForge first. Start Ollama separately with cloud access disabled, then set the model in the terminal used to start VeriForge
+With the services running, use a second terminal at the project root.
 
 ```powershell
-$env:OLLAMA_NO_CLOUD = '1'
-ollama serve
+backend\.venv\Scripts\python.exe -m veriforge.guided_demo --step start
 ```
 
-In another PowerShell terminal at the handover root, replace the model value with an installed local model name
+This registers the synthetic sales contract, uploads version 1 and queues a real run. Open **Approval inbox**, inspect the missing-customer quarantine proposal and its impact, enter a reason, and select **Approve proposal**. Editing or rejecting the proposal is also available. An edited revision needs a new decision. Wait for the run to show **SUCCEEDED**.
 
 ```powershell
-$env:LAKEGUARD_AGENT_PROVIDER = 'ollama'
-$env:LAKEGUARD_OLLAMA_MODEL = '<installed-local-model>'
-.\scripts\start-dev.ps1
+backend\.venv\Scripts\python.exe -m veriforge.guided_demo --step finish
 ```
 
-The worker must inherit these settings. Inspect the recorded role outcomes in **Agent operations**. Stop the services and remove the two environment variables from that terminal to return to rules mode. No model download or inference is required for the standard tests.
+Version 2 runs in the background. Repeating the commands reuses matching runs. The expected verified totals are 280.00 for version 1 and 370.00 for version 2.
 
-## Run the deterministic demonstration
+## Explore the screens
 
-From a separate terminal in the handover folder
+1. **Overview** shows registered datasets, active and completed runs, and pending decisions.
+2. **Data sources** lists registered datasets. Open a dataset to inspect its contract, upload a CSV or JSON file, and configure its schedule. For manual registration, paste `tests\fixtures\sales_contract.json` into the contract field and upload `tests\fixtures\sales_v1.csv`, then `sales_v2.csv`.
+3. **Pipeline runs** shows status and allows filtering. Open a run for counts, events and the execution report.
+4. **Approval inbox** shows pending revisions, impact and permitted operations. Enter a reason to approve, reject or submit an edited revision.
+5. **Data quality** displays the selected run's profile, violations and verification. Preview or export verified rows when available.
+6. **Agent operations** shows actual investigator, remediator and reporter provenance. Rules mode performs no model inference.
+7. **Lakehouse** shows Silver and physical Gold snapshots, lineage and comparisons. Select two versions to compare their counts.
+8. **Audit events** shows recorded actions and correlation IDs.
+9. **Settings** shows local service and provider health. A configured provider alone does not establish successful inference.
+
+The sales fixture has 10 input rows, 2 exact duplicates and 1 missing customer row. After approval, 7 rows publish. The second fixture has 8 verified rows. For another dataset, use `tests\fixtures\customers_contract.json` and `customers.csv`. Gold supports the documented sales contract shape.
+
+## Isolated demonstration and checks
 
 ```powershell
-backend\.venv\Scripts\python.exe -m lakeguard.demo --provider rules --summary
-Write-Output "Exit code $LASTEXITCODE"
+backend\.venv\Scripts\python.exe -m veriforge.demo --provider rules --summary
+backend\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The demo creates isolated synthetic state and prints actual snapshot IDs and totals. It does not require the running UI or an LLM. Capture the actual Codex prompt and result with the visible date and time for the challenge, keeping secrets out of view. See [challenge handoff](../evidence/challenge-handoff.md).
-
-## Verify and stop
-
-```powershell
-backend\.venv\Scripts\python.exe -m ruff check backend tests scripts
-backend\.venv\Scripts\python.exe -m ruff format --check backend tests scripts
-backend\.venv\Scripts\python.exe -m pytest tests -q
-Push-Location frontend
-npm run lint
-npm run build
-npm run typecheck
-npm run test:e2e
-Pop-Location
-.\scripts\stop-dev.ps1
-```
-
-Browser tests use installed Chrome and start their own loopback services. Stop the development services before running them. The stop script waits for the worker to finish active work. If it reports a timeout, inspect `var\logs` and the run state before retrying.
-
-## Review before pushing
-
-```powershell
-git status --short --branch
-git rev-parse HEAD
-git ls-remote origin refs/heads/main
-git rev-list --left-right --count origin/main...HEAD
-backend\.venv\Scripts\python.exe scripts\check-release-privacy.py --commit-range origin/main..HEAD
-```
-
-The prepared commit uses a generic local release identity to avoid publishing a personal email. Existing remote history is unchanged. Review the diff and confirm the remote still matches the recorded base before using the proposed push command in the [final acceptance report](../evidence/final-handover.md). No push was performed.
+The isolated demonstration creates its own state under `var\demos` and does not populate the running workspace. The guided workflow above populates the actual application. Optional local Ollama configuration is in the [local development runbook](local-development.md). Stop the development services before running browser tests, which start their own services.

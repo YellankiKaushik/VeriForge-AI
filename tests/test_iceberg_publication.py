@@ -6,17 +6,25 @@ from pathlib import Path
 
 import pyarrow as pa
 import pytest
-from lakeguard.domain.contracts import DatasetContract
-from lakeguard.lakehouse.catalog import (
+from pyiceberg.types import (
+    BooleanType,
+    DateType,
+    DecimalType,
+    LongType,
+    StringType,
+    TimestamptzType,
+)
+from veriforge.domain.contracts import DatasetContract
+from veriforge.lakehouse.catalog import (
     LocalSqlCatalogConfig,
     dispose_catalog,
     open_local_sql_catalog,
 )
-from lakeguard.lakehouse.intents import (
+from veriforge.lakehouse.intents import (
     PublicationIntent,
     SqlitePublicationIntentRepository,
 )
-from lakeguard.lakehouse.publisher import (
+from veriforge.lakehouse.publisher import (
     CandidateHashMismatchError,
     EmptyCandidateError,
     IcebergPublisher,
@@ -27,14 +35,6 @@ from lakeguard.lakehouse.publisher import (
     schema_fingerprint,
     stable_operation_id,
     table_identifier_for_dataset,
-)
-from pyiceberg.types import (
-    BooleanType,
-    DateType,
-    DecimalType,
-    LongType,
-    StringType,
-    TimestamptzType,
 )
 
 DATASET_ID = "11111111-1111-1111-1111-111111111111"

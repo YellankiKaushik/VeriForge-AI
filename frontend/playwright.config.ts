@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import path from "node:path";
 
-const root = process.env.LAKEGUARD_E2E_ROOT ?? path.join(process.cwd(), "../var/e2e-results");
+const root = process.env.VERIFORGE_E2E_ROOT ?? path.join(process.cwd(), "../var/e2e-results");
 
 export default defineConfig({
   testDir: "./e2e",

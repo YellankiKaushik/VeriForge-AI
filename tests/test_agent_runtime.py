@@ -14,30 +14,30 @@ from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
-from lakeguard.agents.providers import (
+from pydantic import BaseModel, ValidationError
+from veriforge.agents.providers import (
     LocalApiStructuredProvider,
     OllamaStructuredProvider,
     ProviderResult,
     RulesProvider,
     contextual_output_schema,
 )
-from lakeguard.agents.runtime import AgentCallError, AgentRuntime
-from lakeguard.agents.schemas import (
+from veriforge.agents.runtime import AgentCallError, AgentRuntime
+from veriforge.agents.schemas import (
     AgentContext,
     Diagnosis,
     QuarantineByRule,
     RemediationProposal,
 )
-from lakeguard.orchestration.checkpoint import (
+from veriforge.orchestration.checkpoint import (
     AsyncSqliteGraphCheckpoint,
     SqliteGraphCheckpoint,
 )
-from lakeguard.orchestration.graph import (
+from veriforge.orchestration.graph import (
     GRAPH_VERSION,
     build_agent_workflow,
     build_approval_wait_graph,
 )
-from pydantic import BaseModel, ValidationError
 
 RUN_ID = UUID("57407652-7587-4efb-a9be-c61424abce8c")
 
@@ -47,7 +47,7 @@ class UntrustedCheckpointRecord(BaseModel):
 
 
 def test_checkpoint_serializer_only_revives_explicit_workflow_types() -> None:
-    from lakeguard.orchestration.checkpoint import checkpoint_serializer
+    from veriforge.orchestration.checkpoint import checkpoint_serializer
 
     serializer = checkpoint_serializer()
     context = AgentContext(run_id=RUN_ID)
@@ -114,10 +114,13 @@ def test_local_api_does_not_follow_redirects_or_use_environment_proxies(
 
         class Redirect(Target):
             def do_POST(self):
+                # Drain the request body before closing on Windows.
+                self.rfile.read(int(self.headers.get("Content-Length", "0")))
                 self.send_response(302)
                 self.send_header(
                     "Location", f"http://127.0.0.1:{target.server_port}/target"
                 )
+                self.send_header("Connection", "close")
                 self.end_headers()
 
         with ThreadingHTTPServer(("127.0.0.1", 0), Redirect) as source:
@@ -475,8 +478,8 @@ import json
 import sys
 from pathlib import Path
 from langgraph.types import Command
-from lakeguard.orchestration.checkpoint import SqliteGraphCheckpoint
-from lakeguard.orchestration.graph import build_approval_wait_graph
+from veriforge.orchestration.checkpoint import SqliteGraphCheckpoint
+from veriforge.orchestration.graph import build_approval_wait_graph
 with SqliteGraphCheckpoint(Path(sys.argv[1])) as checkpoint:
     graph = build_approval_wait_graph(checkpointer=checkpoint.saver)
     config = {"configurable": {"thread_id": sys.argv[2]}}

@@ -8,15 +8,15 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from lakeguard.api.app import create_app
-from lakeguard.config import Settings
-from lakeguard.persistence.migrations import upgrade_database
+from veriforge.api.app import create_app
+from veriforge.config import Settings
+from veriforge.persistence.migrations import upgrade_database
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
-    with tempfile.TemporaryDirectory(prefix="lakeguard-reference-") as directory:
+    with tempfile.TemporaryDirectory(prefix="veriforge-reference-") as directory:
         root = Path(directory)
         settings = Settings(data_root=root)
         upgrade_database(settings.database_path)

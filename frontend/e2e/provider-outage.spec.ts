@@ -3,12 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 
 test.skip(
-  process.env.LAKEGUARD_E2E_PROVIDER_OUTAGE !== "1",
-  "Run with LAKEGUARD_E2E_PROVIDER_OUTAGE=1 to exercise the provider outage workflow.",
+  process.env.VERIFORGE_E2E_PROVIDER_OUTAGE !== "1",
+  "Run with VERIFORGE_E2E_PROVIDER_OUTAGE=1 to exercise the provider outage workflow.",
 );
 
 test("reports an unreachable model provider and labels deterministic rules fallback", async ({ page }) => {
-  const root = process.env.LAKEGUARD_E2E_ROOT;
+  const root = process.env.VERIFORGE_E2E_ROOT;
   if (!root) throw new Error("The E2E runner did not provide its isolated data root.");
   const fixtures = path.resolve(process.cwd(), "../tests/fixtures");
   const secret = fs.readFileSync(path.join(root, "bootstrap.secret"), "utf8");
@@ -20,7 +20,7 @@ test("reports an unreachable model provider and labels deterministic rules fallb
   await page.getByRole("link", { name: /settings/i }).first().click();
   await expect(page.getByText("Availability not checked", { exact: true })).toBeVisible();
   await expect(page.getByText("No connection check or model call has been performed by this health request.")).toBeVisible();
-  await expect(page.getByText("Configured model: lakeguard-outage-test")).toBeVisible();
+  await expect(page.getByText("Configured model: veriforge-outage-test")).toBeVisible();
 
   await page.getByRole("link", { name: /data sources/i }).first().click();
   await page.getByLabel("Dataset name").fill("Synthetic provider outage");

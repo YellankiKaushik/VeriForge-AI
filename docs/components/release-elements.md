@@ -14,7 +14,7 @@ The records below extend the component records in `ELEMENT_RECORDS.md`. The API 
 | 08 Dependents | Worker, explorer | Run detail and scheduler | Local operator |
 | 09 Dependencies | PyIceberg, DuckDB, SQLite | FastAPI, SQLite | SQLite, PyIceberg, filesystem |
 | 10 Owned data | `gold_publications`, Gold table | Run, job and event rows | Backup files and manifest |
-| 11 Interface | `publish_sales_gold` | OpenAPI cancel route | `lakeguard.cli backup/restore` |
+| 11 Interface | `publish_sales_gold` | OpenAPI cancel route | `veriforge.cli backup/restore` |
 | 12 Runtime | Runs after Silver verification | Requires queued or retry state | Requires stopped writers |
 | 13 Configuration | Sales field names and decimal scale | Existing local API settings | Data root and API port |
 | 14 Controls | Verify source hash and aggregate | Transaction serializes with claim | Hash and integrity verification |
@@ -46,7 +46,7 @@ The records below extend the component records in `ELEMENT_RECORDS.md`. The API 
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01 Identity | `backend/lakeguard/lakehouse/intents.py`, `publisher.py`, `jobs/worker.py`. |
+| 01 Identity | `backend/veriforge/lakehouse/intents.py`, `publisher.py`, `jobs/worker.py`. |
 | 02 Purpose | Reconcile SQLite intent with committed Iceberg snapshots across worker restarts. |
 | 03 Owner | Integration and lakehouse owner. |
 | 04 Responsibility | Persist stable operation ID, candidate hash and expected table state before write; record and reconcile snapshot evidence. |
@@ -88,7 +88,7 @@ The records below extend the component records in `ELEMENT_RECORDS.md`. The API 
 
 | Question | As-built answer / evidence |
 |---|---|
-| 01 Identity | `backend/lakeguard/agents/` and `backend/lakeguard/orchestration/`. |
+| 01 Identity | `backend/veriforge/agents/` and `backend/veriforge/orchestration/`. |
 | 02 Purpose | Produce typed investigation, remediation and reporting outputs while leaving authorization to deterministic policy and the operator. |
 | 03 Owner | AI/integration owner. |
 | 04 Responsibility | Run investigator, remediator and reporter through a typed LangGraph workflow and persist execution provenance. |
@@ -142,7 +142,7 @@ The records below extend the component records in `ELEMENT_RECORDS.md`. The API 
 | 10 Owned data | Table/column DDL is in [database-schema.sql](../database-schema.sql); checkpoint records use their separate store. |
 | 11 Interface | ORM/repositories, migrations and read-only API projections. |
 | 12 Runtime | WAL mode and transactional updates; publication and approval changes use explicit state transitions. |
-| 13 Configuration | `LAKEGUARD_DATA_DIR` selects operational DB, checkpoint, catalog, warehouse and raw paths. |
+| 13 Configuration | `VERIFORGE_DATA_DIR` selects operational DB, checkpoint, catalog, warehouse and raw paths. |
 | 14 Controls | Constraints, unique keys, state/hash checks and local session/CSRF implementation are present in source; security probes were not run. |
 | 15 Permissions | Local process file access only; OS ACL/service identity testing is open. |
 | 16 Sensitive data | Raw bytes remain in the local data root; operational tables store IDs/hashes and workflow state. Full field-level retention review is open. |

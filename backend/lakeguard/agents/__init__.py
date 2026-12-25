@@ -1,1 +1,1 @@
-"""Typed, bounded agent roles and provider ports."""
+"""Compatibility namespace for historical checkpoint records."""
