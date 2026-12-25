@@ -1,0 +1,51 @@
+# Python environments and generated files
+.venv/
+venv/
+.uv-cache/
+.tooling/
+.python-version.local
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.log
+
+# Frontend generated files
+node_modules/
+.next/
+out/
+coverage/
+
+# Runtime data, databases, artifacts, and secrets
+var/
+data/
+output/
+quarantine/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.duckdb
+*.duckdb-*
+*.parquet
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local Phase 0 checkout, environment, and experimental runtime data
+phase0/upstream/
+phase0/runtime/
+
+# Editor and operating system files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.worktrees/
+dist/
+build/
