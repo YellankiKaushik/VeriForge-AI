@@ -39,7 +39,9 @@ The release uses a generic local commit identity. The privacy scanner checks tra
 
 ## Checkout and publication
 
-The checkout uses locked Python and npm dependencies. The fresh-checkout verification results are recorded in the follow-up section below. Use `git rev-parse HEAD` for the exact release identifier and `git status --short --branch` for the current state. Remote CI has not been verified here. Publication must use a normal non-forced push to the configured VeriForge AI repository.
+The checkout uses locked Python and npm dependencies. A separate local SHA-256 clone ran `scripts/setup.ps1` and `npm run typecheck` before any Next.js build, both with exit 0 in 167.33 s combined. Installation initially retried a PyPI connection and completed. The clone then started successfully, returned HTTP 200 from the API readiness and web endpoints, and ran the deterministic demo with exit 0. The clone was stopped and the canonical services restarted. This smoke cycle took 23.94 s. The checkout used its own isolated runtime state.
+
+Use `git rev-parse HEAD` for the exact release identifier and `git status --short --branch` for the current state. Remote CI has not been verified here. Publication uses a normal non-forced push to the configured VeriForge AI repository.
 
 ## Remaining limitations
 

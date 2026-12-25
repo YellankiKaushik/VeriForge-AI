@@ -16,6 +16,8 @@ The submission deadline is 27 December 2026, 11:59 PM IST. The meetup is schedul
 
 [Approval inbox](docs/portfolio/current/approval-pending-desktop.png) · [Data quality](docs/portfolio/current/quality-desktop.png) · [Lakehouse explorer](docs/portfolio/current/lakehouse-desktop.png) · [Screenshot inventory](docs/portfolio/current/README.md)
 
+[Final acceptance evidence](docs/evidence/final-migration.md) · [Manual walkthrough](docs/runbooks/manual-handover.md)
+
 ## What it does
 
 - **Data processing** registers CSV and flat JSON sources, retains original bytes, profiles data, removes exact duplicates, flags missing values, validates contracts and reconciles row dispositions.
