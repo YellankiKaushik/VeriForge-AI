@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout SHA-256 repository
         shell: bash
@@ -24,7 +24,7 @@ jobs:
           git log -1 --oneline
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11.9'
+          python-version: '3.11'
       - uses: astral-sh/setup-uv@v6
       - name: Install locked backend dependencies
         run: uv sync --locked --group dev --project backend
@@ -38,7 +38,7 @@ jobs:
           LAKEGUARD_AGENT_PROVIDER: rules
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout SHA-256 repository
         shell: bash
@@ -67,7 +67,7 @@ jobs:
           npm run build
 
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout SHA-256 repository
         shell: bash
@@ -82,7 +82,7 @@ jobs:
           git log -1 --oneline
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11.9'
+          python-version: '3.11'
       - uses: astral-sh/setup-uv@v6
       - uses: actions/setup-node@v4
         with:
