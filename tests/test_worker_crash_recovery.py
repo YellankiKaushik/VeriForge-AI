@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
-
+from fastapi.testclient import TestClient
+from lakeguard.api.app import create_app
 from lakeguard.api.security import timestamp
 from lakeguard.config import Settings
 from lakeguard.ingestion.storage import store_raw_bytes
@@ -33,6 +33,7 @@ from lakeguard.persistence.models import (
     RunEvent,
     Upload,
 )
+from sqlalchemy import func, select
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -114,7 +115,9 @@ engine.dispose()
 """
 
 
-def _run_worker_process(script: str, data_root: Path) -> subprocess.CompletedProcess[str]:
+def _run_worker_process(
+    script: str, data_root: Path
+) -> subprocess.CompletedProcess[str]:
     environment = os.environ.copy()
     environment["PYTHONPATH"] = (
         str(ROOT / "backend") + os.pathsep + environment.get("PYTHONPATH", "")
@@ -308,7 +311,9 @@ def test_process_death_after_real_iceberg_commit_is_reconciled_on_restart(
         assert len(matching_after_restart) == 1
         assert str(matching_after_restart[0].snapshot_id) == committed_snapshot_id
         assert table.scan().to_arrow().num_rows == 8
-        assert table.scan(snapshot_id=int(committed_snapshot_id)).to_arrow().num_rows == 8
+        assert (
+            table.scan(snapshot_id=int(committed_snapshot_id)).to_arrow().num_rows == 8
+        )
         with session_factory() as db:
             assert (
                 db.scalar(
@@ -327,7 +332,7 @@ def test_process_death_after_real_iceberg_commit_is_reconciled_on_restart(
 def test_process_death_before_catalog_write_has_safe_recovery(
     tmp_path: Path, write_started: bool
 ) -> None:
-    settings, engine, session_factory, dataset_id, run_id = _seed_queued_run(tmp_path)
+    settings, engine, session_factory, _dataset_id, run_id = _seed_queued_run(tmp_path)
     method = (
         "def mark_write_started(self, *args, **kwargs):"
         if write_started
@@ -369,7 +374,9 @@ def test_process_death_before_catalog_write_has_safe_recovery(
         assert run is not None and publication is not None
         assert publication.operation_id == operation_id
         assert run.status == ("RECOVERY_REQUIRED" if write_started else "SUCCEEDED")
-        assert publication.state == ("RECOVERY_REQUIRED" if write_started else "COMMITTED")
+        assert publication.state == (
+            "RECOVERY_REQUIRED" if write_started else "COMMITTED"
+        )
     engine.dispose()
 
 
@@ -390,7 +397,9 @@ def test_process_death_after_gold_commit_reconciles_both_layers(tmp_path: Path) 
     assert crashed.returncode == CRASH_EXIT, (crashed.stdout, crashed.stderr)
     with session_factory() as db:
         silver = db.scalar(select(Publication).where(Publication.run_id == run_id))
-        gold = db.scalar(select(GoldPublication).where(GoldPublication.run_id == run_id))
+        gold = db.scalar(
+            select(GoldPublication).where(GoldPublication.run_id == run_id)
+        )
         assert silver is not None and silver.state == "COMMITTED"
         assert gold is not None and gold.state == "INTENT" and gold.write_started_at
     for _ in range(2):
@@ -398,7 +407,9 @@ def test_process_death_after_gold_commit_reconciles_both_layers(tmp_path: Path) 
         assert restart.returncode == 0, (restart.stdout, restart.stderr)
     with session_factory() as db:
         assert db.get(Run, run_id).status == "SUCCEEDED"
-        gold = db.scalar(select(GoldPublication).where(GoldPublication.run_id == run_id))
+        gold = db.scalar(
+            select(GoldPublication).where(GoldPublication.run_id == run_id)
+        )
         assert gold is not None and gold.state == "COMMITTED"
     catalog = open_local_sql_catalog(
         LocalSqlCatalogConfig(
@@ -408,7 +419,9 @@ def test_process_death_after_gold_commit_reconciles_both_layers(tmp_path: Path) 
         )
     )
     try:
-        table = catalog.load_table(table_identifier_for_dataset(dataset_id, "lakeguard", "gold"))
+        table = catalog.load_table(
+            table_identifier_for_dataset(dataset_id, "lakeguard", "gold")
+        )
         assert len(table.metadata.snapshots) == 1
         assert str(table.metadata.current_snapshot_id) == gold.snapshot_id
         row = table.scan().to_arrow().to_pylist()[0]
@@ -417,3 +430,131 @@ def test_process_death_after_gold_commit_reconciles_both_layers(tmp_path: Path) 
     finally:
         dispose_catalog(catalog)
         engine.dispose()
+
+
+def test_process_death_after_silver_ledger_finishes_gold_on_restart(
+    tmp_path: Path,
+) -> None:
+    settings, engine, session_factory, _dataset_id, run_id = _seed_queued_run(tmp_path)
+    crash_script = CRASH_AFTER_PUBLISH.replace(
+        "        os._exit(73)", "        return super().mark_committed(*args, **kwargs)"
+    ).replace(
+        "worker.run_once()",
+        "worker._publish_gold = lambda *args: os._exit(73)\nworker.run_once()",
+    )
+    crashed = _run_worker_process(crash_script, settings.data_root)
+    assert crashed.returncode == CRASH_EXIT, (crashed.stdout, crashed.stderr)
+    with session_factory() as db:
+        silver = db.scalar(select(Publication).where(Publication.run_id == run_id))
+        gold = db.scalar(
+            select(GoldPublication).where(GoldPublication.run_id == run_id)
+        )
+        assert silver is not None and silver.state == "COMMITTED"
+        assert gold is None
+        assert db.get(Run, run_id).status == "PUBLISHING"
+    for _ in range(2):
+        restart = _run_worker_process(RECOVER_ON_STARTUP, settings.data_root)
+        assert restart.returncode == 0, (restart.stdout, restart.stderr)
+    with session_factory() as db:
+        assert db.get(Run, run_id).status == "SUCCEEDED"
+        gold = db.scalar(
+            select(GoldPublication).where(GoldPublication.run_id == run_id)
+        )
+        assert gold is not None and gold.state == "COMMITTED"
+    engine.dispose()
+
+
+@pytest.mark.parametrize("claimed", [False, True])
+def test_cancel_only_before_worker_claim(tmp_path: Path, claimed: bool) -> None:
+    settings, engine, factory, _dataset_id, run_id = _seed_queued_run(tmp_path)
+    secret = "synthetic-cancel-example-123456789"
+    settings.bootstrap_secret_path.write_text(secret, encoding="utf-8")
+    from lakeguard.jobs.worker import LakeGuardWorker
+
+    worker = LakeGuardWorker(settings, factory)
+    if claimed:
+        assert worker._claim_job() is not None
+    with TestClient(create_app(settings)) as client:
+        origin = {"Origin": settings.allowed_origin}
+        login = client.post(
+            "/api/v1/session", headers=origin, json={"bootstrap_secret": secret}
+        )
+        assert login.status_code == 204
+        headers = origin | {
+            "X-CSRF-Token": login.headers["x-csrf-token"],
+            "Idempotency-Key": "cancel",
+        }
+        response = client.post(f"/api/v1/runs/{run_id}/cancel", headers=headers)
+        assert response.status_code == (409 if claimed else 200)
+        if not claimed:
+            replay = client.post(f"/api/v1/runs/{run_id}/cancel", headers=headers)
+            assert replay.json() == response.json()
+            assert not worker.run_once()
+    with factory() as db:
+        run = db.get(Run, run_id)
+        assert run is not None
+        assert run.status == ("RUNNING" if claimed else "FAILED")
+        assert (
+            db.scalar(select(Publication).where(Publication.run_id == run_id)) is None
+        )
+        assert db.scalar(
+            select(func.count())
+            .select_from(RunEvent)
+            .where(RunEvent.run_id == run_id, RunEvent.event_type == "RUN_CANCELLED")
+        ) == (0 if claimed else 1)
+    engine.dispose()
+
+
+def test_expired_lease_requeues_after_worker_lock_is_acquired(tmp_path: Path) -> None:
+    from lakeguard.jobs.worker import LakeGuardWorker
+
+    settings, engine, factory, _dataset_id, run_id = _seed_queued_run(tmp_path)
+    worker = LakeGuardWorker(settings, factory, worker_id="first-worker")
+    assert worker._claim_job() is not None
+    with factory() as db:
+        job = db.scalar(select(Job).where(Job.run_id == run_id))
+        job.lease_until = "2000-01-01T00:00:00.000000Z"
+        db.commit()
+    replacement = LakeGuardWorker(settings, factory, worker_id="replacement")
+    with replacement._lock:
+        replacement._recover_after_lock()
+    with factory() as db:
+        job = db.scalar(select(Job).where(Job.run_id == run_id))
+        assert job is not None and job.state == "QUEUED" and job.lease_owner is None
+        assert db.get(Run, run_id).status == "QUEUED"
+    engine.dispose()
+
+
+def test_gold_failure_does_not_mark_run_complete_and_recovers(tmp_path: Path) -> None:
+    settings, engine, factory, _dataset_id, run_id = _seed_queued_run(tmp_path)
+    script = CRASH_AFTER_PUBLISH.replace(
+        "        os._exit(73)", "        return super().mark_committed(*args, **kwargs)"
+    ).replace(
+        "worker.run_once()",
+        "import lakeguard.jobs.worker as worker_module\n"
+        "def fail_gold(*args, **kwargs):\n    raise RuntimeError('synthetic Gold failure')\n"
+        "worker_module.publish_sales_gold = fail_gold\nworker.run_once()",
+    )
+    failed = _run_worker_process(script, settings.data_root)
+    assert failed.returncode == 74, (failed.stdout, failed.stderr)
+    with factory() as db:
+        run = db.get(Run, run_id)
+        silver = db.scalar(select(Publication).where(Publication.run_id == run_id))
+        assert run is not None and run.status == "RECOVERY_REQUIRED"
+        assert run.error_code == "GOLD_PUBLICATION_RECOVERY_REQUIRED"
+        assert silver is not None and silver.state == "COMMITTED"
+        assert (
+            db.scalar(select(GoldPublication).where(GoldPublication.run_id == run_id))
+            is None
+        )
+    restarted = _run_worker_process(RECOVER_ON_STARTUP, settings.data_root)
+    assert restarted.returncode == 0, (restarted.stdout, restarted.stderr)
+    with factory() as db:
+        assert db.get(Run, run_id).status == "SUCCEEDED"
+        assert (
+            db.scalar(
+                select(GoldPublication).where(GoldPublication.run_id == run_id)
+            ).state
+            == "COMMITTED"
+        )
+    engine.dispose()
