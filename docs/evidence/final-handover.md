@@ -76,6 +76,12 @@ Provider: rules
 
 The demo generates new snapshot identifiers on each run. Its initial Iceberg overwrite emitted the expected unmatched-delete warning.
 
+## Clean checkout verification
+
+The SHA-256 release source commit `1f7e5099fb190fc6a71886e3be89ddd0027cf245558ad1316dc39739b4536497` was cloned locally with `git clone --no-hardlinks --local --branch veriforge-handover`. The clone reported `sha256` and the same commit. Its fresh `scripts/setup.ps1` run exited 0 in 131.23 s. The deterministic demo exited 0 in 8.01 s and returned 7 historical rows totaling 280.00 and 8 current rows totaling 370.00. Its new Silver snapshot IDs were `3352889177531354977` and `9147048739004150976`. Gold IDs were `2458060198635774917` and `7091792002811910309`.
+
+The tested source tree and the original workspace's staged source tree matched across all 239 files using SHA-256 content hashes. The handover worktree was one commit ahead of the unchanged remote base at that point. The subsequent handover documentation update leaves application code and dependency locks unchanged.
+
 ## Remaining limits
 
 The local MVP has no independent penetration test or complete assistive-technology certification. Remote CI, sustained capacity and production deployment remain unverified. Gold aggregation supports the documented sales contract. The earlier isolated checkout could not be removed because the environment blocked recursive deletion. Its ignored path is recorded in the [earlier release report](rebrand-release.md).

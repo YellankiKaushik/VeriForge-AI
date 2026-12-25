@@ -1,5 +1,7 @@
 # VeriForge AI release verification
 
+This is historical release evidence. Use the [final handover](final-handover.md) for the current worktree, verification results and proposed push command. The older release branch should remain local.
+
 **Date** 25 December 2026. All data used for this review is synthetic. The historical [local release report](final-release.md) remains unchanged.
 
 ## Baseline and Git
