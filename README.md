@@ -149,6 +149,8 @@ Pop-Location
 
 ## Documentation
 
+- [Final project closure audit](docs/evidence/project-closure.md) and [current acceptance evidence](docs/evidence/final-migration.md)
+
 - [Architecture and publication sequence](docs/architecture-as-built.md)
 - [Implementation contracts](IMPLEMENTATION_CONTRACTS.md) and [V3 specification](V3_ENGINEERING_SPEC.md)
 - [API reference](docs/api.md), [OpenAPI schema](docs/interfaces/openapi.json) and [database reference](docs/database.md)

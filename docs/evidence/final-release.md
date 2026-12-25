@@ -1,5 +1,7 @@
 # Final local release verification
 
+This report describes an earlier release candidate. See [final acceptance](final-migration.md) and the [project closure audit](project-closure.md) for the published VeriForge release and current verification.
+
 **Verification date:** 2026-12-25 (IST)
 
 **Environment:** Windows 11, Python 3.11.9, Node 24.16.0, npm 11.9.0

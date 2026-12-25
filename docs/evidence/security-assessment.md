@@ -1,5 +1,7 @@
 # Security assessment status
 
+This is a historical assessment. The later [final acceptance report](final-migration.md) and [closure audit](project-closure.md) record the security checks actually executed and their remaining limits.
+
 **Status: NOT_TESTED.** The requested release security assessment was not executed in this session. No pip-audit, npm audit, Bandit, secret scanner, license scanner, or adversarial application security test was run. This document records the gap; it is not a security review or certification.
 
 The release regression command excluded `tests/test_api_security_and_admission.py` and deselected test names matching `non_loopback_endpoint` and `outside_allowlist`. These two boundary tests and that module were not executed in the follow-up run. The session security-testing constraint also prevented the requested upload-path, authorization, cross-dataset, prompt-injection, unsafe-proposal and CSRF probes.
