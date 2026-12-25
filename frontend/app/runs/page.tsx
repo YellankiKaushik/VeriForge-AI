@@ -1,0 +1,53 @@
+"use client";
+
+import { Activity, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, PageHeading } from "@/components/ui";
+import { api } from "@/lib/api";
+import type { RunSummary } from "@/lib/types";
+
+export default function RunsPage() {
+  const [runs, setRuns] = useState<RunSummary[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try {
+      setRuns((await api.runs()).items);
+      setError(null);
+    }
+    catch (cause) { setRuns(null); setError(cause instanceof Error ? cause.message : "Run history unavailable."); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+  useEffect(() => {
+    if (!runs?.some((run) => ["QUEUED", "RUNNING", "PUBLISHING"].includes(run.status))) return;
+    const timer = window.setInterval(() => void load(), 3000);
+    return () => window.clearInterval(timer);
+  }, [runs, load]);
+
+  return (
+    <>
+      <PageHeading eyebrow="Execution history" title="Pipeline runs" description="Admission, processing, review, verification, and terminal state from the durable run registry." action={<Button variant="secondary" onClick={() => { setLoading(true); void load(); }} disabled={loading}><RefreshCw size={15} aria-hidden="true" />Refresh</Button>} />
+      <Card>
+        <CardHeader eyebrow="Runs" title="Recent activity" description="Open a run to see its actual event sequence, row counts, and execution provenance." />
+        {loading ? <LoadingState label="Loading pipeline runs" /> : error ? <ErrorState message={error} onRetry={() => void load()} /> : runs?.length === 0 ? <EmptyState icon={Activity} title="No runs recorded" description="Runs appear when an upload is admitted into the persistent job queue." action={{ label: "View data sources", href: "/datasets" }} /> : runs ? (
+          <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500"><tr><th className="px-6 py-3">Run ID</th><th className="px-4 py-3">Dataset</th><th className="px-4 py-3">State</th><th className="px-4 py-3">Mode</th><th className="px-6 py-3 text-right">Created</th></tr></thead><tbody className="divide-y divide-white/[0.05]">{runs.map((run) => <tr key={run.run_id} className="hover:bg-white/[0.02]"><td className="px-6 py-4"><Link href={`/runs/${encodeURIComponent(run.run_id)}`} className="font-mono text-xs text-cyan-100 hover:underline">{run.run_id}</Link></td><td className="px-4 py-4 text-slate-300">{run.dataset_name ?? run.dataset_id}</td><td className="px-4 py-4"><StatusBadge status={run.status} /></td><td className="px-4 py-4 text-xs text-slate-400">{run.mode ?? "Not reported"}</td><td className="px-6 py-4 text-right text-xs text-slate-500">{formatDate(run.created_at)}</td></tr>)}</tbody></table></div>
+        ) : <EmptyState title="No run data" description="The API returned an empty run response." />}
+      </Card>
+    </>
+  );
+}
+
+export function StatusBadge({ status }: { status: RunSummary["status"] }) {
+  const tone = status === "SUCCEEDED" ? "good" : ["FAILED", "RECOVERY_REQUIRED"].includes(status) ? "danger" : status === "WAITING_APPROVAL" ? "warning" : "cyan";
+  return <Badge tone={tone}>{status.replaceAll("_", " ")}</Badge>;
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf()) ? "—" : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
