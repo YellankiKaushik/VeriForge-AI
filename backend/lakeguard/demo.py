@@ -7,6 +7,7 @@ import sqlite3
 import uuid
 from contextlib import closing
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -122,6 +123,7 @@ def run_demo(provider: str = "rules", model: str = "", *, data_root: Path | None
                         "counts": detail["counts"],
                         "mode": detail["mode"],
                         "verification": report["verification"],
+                        "quality": report["quality"],
                         "agent_records": report["agents"]["agent_records"],
                     }
                 )
@@ -131,6 +133,8 @@ def run_demo(provider: str = "rules", model: str = "", *, data_root: Path | None
             first = publisher.scan_snapshot(table_id, first_id)
             current = next(item for item in history if item["is_current"])
             latest = publisher.scan_snapshot(table_id, current["snapshot_id"])
+            gold_response = client.get(f"/api/v1/datasets/{dataset_id}/gold", headers=headers)
+            gold_response.raise_for_status()
             result = {
                 "data_root": str(root),
                 "dataset_id": dataset_id,
@@ -140,6 +144,7 @@ def run_demo(provider: str = "rules", model: str = "", *, data_root: Path | None
                 "current_rows": latest.num_rows,
                 "historical_amount_sum": str(sum(row["amount"] for row in first.to_pylist())),
                 "current_amount_sum": str(sum(row["amount"] for row in latest.to_pylist())),
+                "gold_history": gold_response.json(),
                 "approval_replayed": True,
                 "invalid_remediation_rejected": True,
                 "worker_recreated_before_resume": True,
@@ -148,9 +153,43 @@ def run_demo(provider: str = "rules", model: str = "", *, data_root: Path | None
     return result
 
 
+def print_summary(result: dict) -> None:
+    print(
+        "LAKEGUARD AI | Synthetic sales | "
+        + datetime.now().astimezone().isoformat(timespec="seconds")
+    )
+    for version, run in enumerate(result["runs"], start=1):
+        counts, quality = run["counts"], run["quality"]
+        print(
+            f"Sales v{version}: raw {counts['raw_rows']} "
+            f"| duplicates removed {counts['duplicate_rows']}"
+            f" | missing rows {quality['missing_rows_before_dedupe']}"
+            f" | quarantined {counts['quarantined_rows']} | published {counts['published_rows']}"
+            f" | Silver {run['verification']['snapshot_id']}"
+        )
+    print(
+        f"Historical Silver: {result['historical_rows']} rows "
+        f"| total {result['historical_amount_sum']}"
+    )
+    print(
+        f"Current Silver:    {result['current_rows']} rows | total {result['current_amount_sum']}"
+    )
+    for gold in reversed(result["gold_history"]["items"]):
+        print(
+            f"Gold {gold['snapshot_id']} | Silver {gold['source_silver_snapshot_id']} "
+            f"| total {gold['total_amount']}"
+        )
+    print("Provider: " + result["runs"][0]["mode"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--provider", choices=("rules", "ollama"), default="rules")
     parser.add_argument("--model", default="")
+    parser.add_argument("--summary", action="store_true", help="print a concise terminal summary")
     args = parser.parse_args()
-    print(json.dumps(run_demo(args.provider, args.model), indent=2))
+    result = run_demo(args.provider, args.model)
+    if args.summary:
+        print_summary(result)
+    else:
+        print(json.dumps(result, indent=2))
