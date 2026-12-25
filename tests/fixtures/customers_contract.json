@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "fields": [
+    {"name": "customer_id", "type": "string", "nullable": false, "unique": true},
+    {"name": "segment", "type": "string", "nullable": false}
+  ],
+  "schema_policy": "strict",
+  "critical_rules": [],
+  "auto_operations": ["drop_exact_duplicates"]
+}
