@@ -862,6 +862,65 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             update={"dataset_name": dataset.name if dataset else None}
         )
 
+    @app.post("/api/v1/runs/{run_id}/cancel", response_model=RunResponse)
+    def cancel_queued_run(
+        run_id: str,
+        db: Session = Depends(get_db),
+        operator: OperatorSession = Depends(csrf_operator),
+        idempotency_key: str = Header(alias="Idempotency-Key"),
+    ) -> RunResponse | JSONResponse:
+        db.execute(text("BEGIN IMMEDIATE"))
+        run = db.get(Run, run_id)
+        if run is None:
+            raise HTTPException(status_code=404, detail="run_not_found")
+        route = f"POST:/api/v1/runs/{run_id}/cancel"
+        replay = _get_idempotency(
+            db,
+            actor=operator.actor_id,
+            route=route,
+            key=idempotency_key,
+            request_hash=_json_hash({"run_id": run_id}),
+        )
+        if replay is not None:
+            db.rollback()
+            return replay
+        if run.status == "FAILED" and run.error_code == "OPERATOR_CANCELLED":
+            response = _run_response(run)
+        else:
+            job = db.scalar(
+                select(Job).where(Job.run_id == run_id, Job.state.in_(["QUEUED", "RETRY_WAIT"]))
+            )
+            if run.status not in {"QUEUED", "RETRY_WAIT"} or job is None:
+                raise HTTPException(status_code=409, detail="run_cannot_be_cancelled")
+            run.status = "FAILED"
+            run.error_code = "OPERATOR_CANCELLED"
+            run.state_version += 1
+            run.updated_at = run.finished_at = timestamp()
+            job.state = "FAILED"
+            job.last_error_code = "OPERATOR_CANCELLED"
+            job.lease_owner = job.lease_until = job.heartbeat_at = None
+            _event(db, run_id, "RUN_CANCELLED", {"status": "FAILED"})
+            _audit(
+                db,
+                actor=operator.actor_id,
+                action="RUN_CANCELLED",
+                resource_type="run",
+                resource_id=run_id,
+                correlation_id=run_id,
+                payload={"previous_state": "queued"},
+            )
+            response = _run_response(run)
+        _complete_idempotency(
+            db,
+            actor=operator.actor_id,
+            route=route,
+            key=idempotency_key,
+            response_status=200,
+            response_body=response.model_dump(mode="json"),
+        )
+        db.commit()
+        return response
+
     @app.get("/api/v1/runs/{run_id}/events", response_model=EventListResponse)
     def get_run_events(
         run_id: str,
